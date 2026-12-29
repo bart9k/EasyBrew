@@ -53,8 +53,10 @@ class EasyBrewDelegate extends WatchUi.BehaviorDelegate {
         return _shot.isMeasuring();
     }
 
+    // From the countdown and from the results back to Ready, from there out of the app.
+    // The finished shot is already saved.
     function onBack() as Boolean {
-        if (_shot.getState() == STATE_COUNTDOWN) {
+        if (_shot.getState() == STATE_COUNTDOWN || _shot.getState() == STATE_RESULTS) {
             _timer.stop();
             _shot.reset();
             WatchUi.requestUpdate();
@@ -140,7 +142,7 @@ class EasyBrewDelegate extends WatchUi.BehaviorDelegate {
     }
 
     private function buzz() as Void {
-        if (Attention has :vibrate) {
+        if (Settings.isVibrationOn() && Attention has :vibrate) {
             Attention.vibrate([new Attention.VibeProfile(100, 300)] as Array<Attention.VibeProfile>);
         }
     }

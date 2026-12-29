@@ -32,8 +32,8 @@ class TextRow {
         arrowTo = value;
     }
 
-    // Underlines the characters between these two positions, the others are gray.
-    // The line is there for black and white watches.
+    // Only the characters between these two positions are in the row color, the others
+    // are gray. Watches without gray show them in a box instead.
     function setMark(from as Number, to as Number) as Void {
         _markFrom = from;
         _markTo = to;
@@ -102,14 +102,15 @@ class TextRow {
         var before = text.substring(0, _markFrom) as String;
         var left = x + dc.getTextWidthInPixels(before, font);
         var width = dc.getTextWidthInPixels(marked, font);
-        if (!RowStack.isInstinct()) {
+        if (Display.HAS_GRAY) {
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, top, font, text, Graphics.TEXT_JUSTIFY_LEFT);
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(left, top, font, marked, Graphics.TEXT_JUSTIFY_LEFT);
+        } else {
+            dc.fillRectangle(left - 1, top, width + 2, dc.getFontHeight(font));
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         }
-        var thickness = dc.getHeight() / 80 + 1;
-        dc.fillRectangle(left, top + Graphics.getFontAscent(font) + 1, width, thickness);
+        dc.drawText(left, top, font, marked, Graphics.TEXT_JUSTIFY_LEFT);
     }
 }
 
@@ -132,7 +133,7 @@ module RowStack {
     const SMALLEST = 4;
 
     function draw(dc as Dc, rows as Array<TextRow>) as Void {
-        drawLayout(dc, rows, findLayout(dc, rows));
+        drawLayout(dc, rows, findLayout(dc, rows), null);
     }
 
     function findLayout(dc as Dc, rows as Array<TextRow>) as Array<RowPlace> {
@@ -153,11 +154,13 @@ module RowStack {
         return places;
     }
 
-    function drawLayout(dc as Dc, rows as Array<TextRow>, places as Array<RowPlace>) as Void {
+    // The color is for all rows, with null each row has its own
+    function drawLayout(dc as Dc, rows as Array<TextRow>, places as Array<RowPlace>, color as ColorType?) as Void {
         var mono = isInstinct();
         for (var i = 0; i < rows.size(); i++) {
             var place = places[i];
-            dc.setColor(mono ? Graphics.COLOR_WHITE : rows[i].color, Graphics.COLOR_TRANSPARENT);
+            var rowColor = mono ? Graphics.COLOR_WHITE : rows[i].color;
+            dc.setColor(color != null ? color : rowColor, Graphics.COLOR_TRANSPARENT);
             rows[i].draw(dc, place.centerX, place.top, place.font);
         }
     }

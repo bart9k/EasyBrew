@@ -111,8 +111,10 @@ function countdownBeforeTheShot(logger as Logger) as Boolean {
     Test.assert(shot.tick(4040));
     Test.assertEqual(STATE_FIRST_DROPS as Number, shot.getState() as Number);
     Test.assertEqual(0, shot.getFirstDrops());
+    Test.assert(shot.isCountdownOver());
     Test.assert(shot.tick(5000));
     Test.assertEqual(1, shot.getFirstDrops());
+    Test.assert(!shot.isCountdownOver());
 
     shot.start(9000, 3);
     shot.reset();

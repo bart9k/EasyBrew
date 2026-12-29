@@ -1,1 +1,10 @@
 project.manifest = manifest.xml
+
+# Watches which show only black and white, or eight colors without gray (fr55)
+base.excludeAnnotations = noGray
+descentg1.excludeAnnotations = gray
+fr55.excludeAnnotations = gray
+instinct2.excludeAnnotations = gray
+instinct2s.excludeAnnotations = gray
+instinct2x.excludeAnnotations = gray
+instinctcrossover.excludeAnnotations = gray

@@ -1,14 +1,14 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-class SettingsMenu extends WatchUi.Menu2 {
+class SettingsMenu extends CompactMenu {
 
     function initialize() {
-        Menu2.initialize({:title => Rez.Strings.Settings});
+        CompactMenu.initialize(Rez.Strings.Settings, 0);
         var ids = [:dose, :yield, :grind, :basket, :firstDropsMin, :firstDropsMax,
-            :extractionMin, :extractionMax, :startDelay, :resetTimes] as Array<Symbol>;
+            :extractionMin, :extractionMax, :startDelay, :vibration, :resetTimes] as Array<Symbol>;
         for (var i = 0; i < ids.size(); i++) {
-            addItem(new WatchUi.MenuItem("", null, ids[i], null));
+            addItem(new CompactMenuItem(ids[i], ""));
         }
         refresh();
     }
@@ -27,13 +27,15 @@ class SettingsMenu extends WatchUi.Menu2 {
         setText(:extractionMax, menuLabel(Rez.Strings.ExtractMaxItem, Settings.getExtractionMax() + " s"));
         var delay = Settings.getStartDelay();
         setText(:startDelay, menuLabel(Rez.Strings.StartDelay, delay > 0 ? delay + " s" : Texts.get(Rez.Strings.Off)));
+        setText(:vibration, menuLabel(Rez.Strings.Vibration,
+            Texts.get(Settings.isVibrationOn() ? Rez.Strings.On : Rez.Strings.Off)));
         setText(:resetTimes, Texts.get(Rez.Strings.ResetTimes));
     }
 
     private function setText(id as Symbol, text as String) as Void {
         var item = getItem(findItemById(id));
-        if (item != null) {
-            item.setLabel(text);
+        if (item instanceof CompactMenuItem) {
+            item.setText(text);
         }
     }
 }
@@ -84,6 +86,11 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 break;
             case :startDelay:
                 open(new DelayInput(Settings.getStartDelay()), method(:onStartDelay));
+                break;
+            case :vibration:
+                Settings.setVibration(!Settings.isVibrationOn());
+                _menu.refresh();
+                WatchUi.requestUpdate();
                 break;
             case :resetTimes:
                 WatchUi.pushView(new WatchUi.Confirmation(Texts.get(Rez.Strings.ResetTimesQuestion)),
@@ -155,12 +162,12 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
 }
 
 // Double or single basket, then its size in grams
-class BasketMenu extends WatchUi.Menu2 {
+class BasketMenu extends CompactMenu {
 
     function initialize() {
-        Menu2.initialize({:title => Rez.Strings.Basket, :focus => Settings.isSingleBasket() ? 1 : 0});
-        addItem(new WatchUi.MenuItem(menuLabel(Rez.Strings.DoubleBasket, Settings.getBasketSize(false) + " g"), null, :double, null));
-        addItem(new WatchUi.MenuItem(menuLabel(Rez.Strings.SingleBasket, Settings.getBasketSize(true) + " g"), null, :single, null));
+        CompactMenu.initialize(Rez.Strings.Basket, Settings.isSingleBasket() ? 1 : 0);
+        addItem(new CompactMenuItem(:double, menuLabel(Rez.Strings.DoubleBasket, Settings.getBasketSize(false) + " g")));
+        addItem(new CompactMenuItem(:single, menuLabel(Rez.Strings.SingleBasket, Settings.getBasketSize(true) + " g")));
     }
 }
 

@@ -39,6 +39,8 @@ module Settings {
     // Seconds between the button and the start of the measurement, 0 is off
     function getStartDelay() as Number { return read("startDelay", DEFAULT_START_DELAY); }
 
+    function isVibrationOn() as Boolean { return read("vibration", 1) == 1; }
+
     // The first version saved whole grams as "dose"
     function getDose() as Number { return read("doseTenths", read("dose", getBasket()) * 10); }
     function getYield() as Number { return read("yield", getBasket() * YIELD_RATIO); }
@@ -63,6 +65,7 @@ module Settings {
     function setExtractionMax(value as Number) as Void { write("extractionMax", value); }
     function setDose(value as Number) as Void { write("doseTenths", value); }
     function setStartDelay(value as Number) as Void { write("startDelay", value); }
+    function setVibration(on as Boolean) as Void { write("vibration", on ? 1 : 0); }
     function setYield(value as Number) as Void { write("yield", value); }
     function setGrind(value as Number) as Void { write("grind", value); }
 

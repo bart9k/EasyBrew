@@ -16,6 +16,7 @@ class Shot {
     // Start of the current phase, during the countdown it is in the future
     private var _phaseStart as Number = 0;
     private var _countdown as Number = 0;
+    private var _afterCountdown as Boolean = false;
     private var _firstDrops as Number = 0;
     private var _extraction as Number = 0;
 
@@ -37,11 +38,17 @@ class Shot {
         return _state == STATE_FIRST_DROPS || _state == STATE_EXTRACTION;
     }
 
+    // The first second after the countdown, when the machine goes on
+    function isCountdownOver() as Boolean {
+        return _afterCountdown && _state == STATE_FIRST_DROPS && _firstDrops == 0;
+    }
+
     // The measurement begins after the delay in seconds, with 0 right away
     function start(now as Number, delay as Number) as Void {
         reset();
         _phaseStart = now + delay * 1000;
         _countdown = delay;
+        _afterCountdown = delay > 0;
         _state = delay > 0 ? STATE_COUNTDOWN : STATE_FIRST_DROPS;
     }
 

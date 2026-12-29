@@ -24,7 +24,11 @@ class EasyBrewView extends WatchUi.View {
     }
 
     function onUpdate(dc as Dc) as Void {
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        // The whole screen lights up when the countdown ends, it has to be clear
+        // also with the vibration off
+        var flash = _shot.isCountdownOver();
+        var background = RowStack.isInstinct() ? Graphics.COLOR_WHITE : Graphics.COLOR_GREEN;
+        dc.setColor(Graphics.COLOR_WHITE, flash ? background : Graphics.COLOR_BLACK);
         dc.clear();
 
         var rows = getRows();
@@ -38,7 +42,7 @@ class EasyBrewView extends WatchUi.View {
             _layout = layout;
             _layoutKey = key;
         }
-        RowStack.drawLayout(dc, rows, layout);
+        RowStack.drawLayout(dc, rows, layout, flash ? Graphics.COLOR_BLACK : null);
     }
 
     // What the screen shows in the current state of the shot

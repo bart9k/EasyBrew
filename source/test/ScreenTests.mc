@@ -110,7 +110,7 @@ function numberInput(logger as Logger) as Boolean {
     grind.move(-1);
     Test.assertEqual(121, grind.getValue());
 
-    // The underlined part is the one which changes
+    // The marked part is the one which changes
     var dose = new TenthsInput(Rez.Strings.Dose, 10, 400, 185, " g");
     Test.assertEqual("18.5 g", dose.format(185));
     Test.assertEqual(0, dose.getMark("18.5 g")[0]);
@@ -215,6 +215,34 @@ function buttonGoesThroughTheShot(logger as Logger) as Boolean {
     Test.assertEqual(STATE_RESULTS as Number, shot.getState() as Number);
     new NewShotDelegate(shot).onResponse(WatchUi.CONFIRM_YES);
     Test.assertEqual(STATE_READY as Number, shot.getState() as Number);
+
+    // Back goes to Ready first and only then out of the app, the shot stays saved
+    Settings.setVibration(false);
+    delegate.pressStart(System.getTimer());
+    delegate.pressStart(System.getTimer());
+    delegate.pressStart(System.getTimer());
+    Test.assertEqual(STATE_RESULTS as Number, shot.getState() as Number);
+    Test.assert(delegate.onBack());
+    Test.assertEqual(STATE_READY as Number, shot.getState() as Number);
+    Test.assertEqual(2, ShotHistory.getAll().size());
+    Test.assert(!delegate.onBack());
+    clearAll();
+    return true;
+}
+
+(:test)
+function vibrationCanBeOff(logger as Logger) as Boolean {
+    clearAll();
+    Test.assert(Settings.isVibrationOn());
+    var menu = new SettingsMenu();
+    var delegate = new SettingsMenuDelegate(menu);
+    var item = menu.getItem(menu.findItemById(:vibration)) as CompactMenuItem;
+    Test.assertEqual("Vibration: On", item.getText());
+    delegate.onSelect(item);
+    Test.assert(!Settings.isVibrationOn());
+    Test.assertEqual("Vibration: Off", item.getText());
+    delegate.onSelect(item);
+    Test.assert(Settings.isVibrationOn());
     clearAll();
     return true;
 }

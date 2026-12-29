@@ -32,6 +32,8 @@
     <string id="StartNext">START: next</string>
     <string id="StartSaves">START: save</string>
     <string id="StartDelay">Delay start</string>
+    <string id="Vibration">Vibration</string>
+    <string id="On">On</string>
     <string id="Off">Off</string>
     <string id="FirstDropsMin">First drops min</string>
     <string id="FirstDropsMax">First drops max</string>
