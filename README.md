@@ -2,13 +2,22 @@
 
 ## version change log
 
-### 1.0.0 (2023-09)
-#### Added feautres
+### 1.0.0 (not released yet)
+#### Added features
+* Advice after the shot: what to change next time, one thing at a time (first the dose, then the grind)
+* Next shot right from the results
+* Settings on the watch (up/down, swipe or menu on the Ready and Results screens)
+  * dose, yield and grind, the yield follows a new dose in the same ratio
+  * basket: Double 18 g or Single 8 g, the size can be changed
+  * own time ranges, the total is their sum, with reset to default
+* New default range for extraction 20-25 s, total 25-35 s
 * New icon in better resolution
-* Redesing
+* Redesign
+  * first phase is called First drops everywhere
   * removed Done state and goes now directly to results
+  * results show the ranges, so they are clear also on black and white displays
 #### Fixed bugs
-
+* builds with the strict type check (`monkeyc -l 3`)
 
 ### 0.9.5 (2023-09-15)
 #### Added feature
@@ -21,7 +30,7 @@
 ## Planned 
 ### features
 * vibrate (DONE) or beep when entering or leaving interval
-* enable settings page
+* history of the last shots
 * create propper icon for app (half way there)
 * more supported languages and localization
 ### bugs

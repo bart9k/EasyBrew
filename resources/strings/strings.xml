@@ -1,3 +1,42 @@
 <strings>
     <string id="AppName">EasyBrew</string>
+
+    <!-- Phases -->
+    <string id="Ready">Ready</string>
+    <string id="FirstDrops">First drops</string>
+    <string id="Extraction">Extraction</string>
+    <string id="Total">Total</string>
+    <string id="Results">Results</string>
+
+    <!-- Recipe -->
+    <string id="Dose">Dose</string>
+    <string id="Yield">Yield</string>
+    <string id="Basket">Basket</string>
+    <string id="DoubleBasket">Double</string>
+    <string id="SingleBasket">Single</string>
+    <string id="Grind">Grind</string>
+    <string id="GrindTitle">Grind (0 = none)</string>
+    <string id="NotSet">Not set</string>
+
+    <!-- Settings -->
+    <string id="Settings">Settings</string>
+    <string id="SettingsHint">Up/down: settings</string>
+    <string id="FirstDropsMin">First drops min</string>
+    <string id="FirstDropsMax">First drops max</string>
+    <string id="ExtractionMin">Extraction min</string>
+    <string id="ExtractionMax">Extraction max</string>
+    <string id="ResetTimes">Reset times</string>
+    <string id="ResetTimesQuestion">Reset times to default?</string>
+
+    <!-- Advice -->
+    <string id="TooFast">Too fast.</string>
+    <string id="TooSlow">Too slow.</string>
+    <string id="GoodTime">Good time.</string>
+    <string id="ChangeNothing">Change nothing.</string>
+    <string id="UseDose">Use $1$ g, not $2$ g.</string>
+    <string id="GrindFiner">Grind finer.</string>
+    <string id="GrindCoarser">Grind coarser.</string>
+    <string id="LastGrind">Last grind $1$.</string>
+    <string id="GoFiner">Go a bit finer.</string>
+    <string id="GoCoarser">Go a bit coarser.</string>
 </strings>

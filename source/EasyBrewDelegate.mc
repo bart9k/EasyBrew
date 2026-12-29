@@ -1,116 +1,84 @@
+import Toybox.Attention;
 import Toybox.Lang;
-import Toybox.WatchUi;
 import Toybox.System;
 import Toybox.Timer;
+import Toybox.WatchUi;
 
 class EasyBrewDelegate extends WatchUi.BehaviorDelegate {
+    // More often than once a second, so that the shown second is never late
+    private const TICK_MS = 200;
 
-    private var _inProgress = false;
+    private var _shot as Shot;
+    private var _view as EasyBrewView;
+    private var _timer as Timer.Timer = new Timer.Timer();
 
-    private var _currentDuration = 0;
-    private var _currentState = 1;
-    private var _stateMinDuration = 0;
-    private var _stateMaxDuration = 0;
-    private var _totalDuration = 0;
-    private var _finalPourDurations = 0;
-    private var _finalBrewDurations = 0;
-
-    private var _timer;
-
-    private var _view = getView(); 
-
-    function initialize() {
+    function initialize(shot as Shot, view as EasyBrewView) {
         BehaviorDelegate.initialize();
+        _shot = shot;
+        _view = view;
     }
 
     function onSelect() as Boolean {
-        //System.println("onSelect: click happened: _currentState=" +_currentState.toString());
-        if (_currentState == 2) {
-            _finalPourDurations = _currentDuration;
-        } else if (_currentState == 3) {
-            _finalBrewDurations = _currentDuration;
-        }
-        // bug
-        // bug
-        // bug
+        _shot.press(System.getTimer());
 
-        //System.println("onSelect: _currentState = " + _currentState.toString() + " ,_currentDuration = " + _currentDuration.toString());
-        //System.println("onSelect: _stateMinDuration = " + _stateMinDuration.toString() + " ,_stateMaxDuration = " + _stateMaxDuration.toString());
-        if (_inProgress == false) {
-            _inProgress = true; 
-            //System.println("onSelect: first round");     
-        } else {
+        if (_shot.getState() == STATE_FIRST_DROPS) {
+            _timer.start(method(:onTick), TICK_MS, true);
+        } else if (_shot.getState() == STATE_RESULTS) {
             _timer.stop();
-            //System.println("onSelect: " + _currentState.toString() + " round");
+            _view.prepareResults();
         }
-        if (_currentState < StateType.Done) {
-                _currentState++;
-                //System.println("onSelect: increased _currentState=" +_currentState.toString());
-        } else {
-            _view.showResults(_finalPourDurations,_finalBrewDurations);
-            return;
-        }
-        if (_currentState == StateType.Pouring) {
-            _stateMinDuration = DataManager.getPourMinDuration();
-            _stateMaxDuration = DataManager.getPourMaxDuration();
-            _finalPourDurations = _currentDuration;
-        } else if (_currentState == StateType.Extraction) {
-            _stateMinDuration = DataManager.getBrewMinDuration();
-            _stateMaxDuration = DataManager.getBrewMaxDuration();
-            _finalBrewDurations = _currentDuration;
-        }
-
-        startCountdown();
-    
-        _view.setStateTypeValue(_currentState);
-        // redraw also middle timer
-        _view.setTimerValue(0, Graphics.COLOR_WHITE);
+        WatchUi.requestUpdate();
+        return true;
     }
 
-
-    // Starts countdown
-    function startCountdown() {
-         _view.setStateTypeValue(_currentState);
-         _currentDuration = 0;
-
-         _timer = new Timer.Timer();
-         _timer.start(method(:updateCountdownValue), 1000, true);
-
-         _view.setTotalTimer(_totalDuration);
+    function onMenu() as Boolean {
+        return openSettings();
     }
 
-    function updateCountdownValue() {
-        var color;
-        //results = _finalPourDurations;
-        if ( _currentState == StateType.Done) {
-            //System.println("_finalBrewDurations:" + _finalBrewDurations.toString());
-            _timer.stop();
-            // and here I need to update the view with results and add posibility to start over
-            //System.println("_finalPourDurations:" + _finalPourDurations.toString());
-            //_view.showResults(_finalPourDurations.toString(),_finalBrewDurations.toString());
-            _view.showResults(_finalPourDurations,_finalBrewDurations);
+    function onNextPage() as Boolean {
+        return openSettings();
+    }
 
+    function onPreviousPage() as Boolean {
+        return openSettings();
+    }
+
+    function onTick() as Void {
+        var before = getPhaseTime();
+        if (!_shot.tick(System.getTimer())) {
             return;
         }
+        var now = getPhaseTime();
+        var extraction = _shot.getState() == STATE_EXTRACTION;
+        var min = extraction ? Settings.getExtractionMin() : Settings.getFirstDropsMin();
+        var max = extraction ? Settings.getExtractionMax() : Settings.getFirstDropsMax();
 
-        _currentDuration++;
-        _totalDuration++;
-
-        if (_currentDuration < _stateMinDuration || _currentDuration > _stateMaxDuration) {
-            color = Graphics.COLOR_PINK;
-        } else {
-            color = Graphics.COLOR_GREEN;
+        if (reached(min, before, now) || reached(max, before, now)) {
+            buzz();
         }
-        //System.println("updateCountdownValue: _currentState = " + _currentState.toString() + " ,_currentDuration = " + _currentDuration.toString());
-        //System.println("updateCountdownValue: _stateMinDuration = " + _stateMinDuration.toString() + " ,_stateMaxDuration = " + _stateMaxDuration.toString());
+        WatchUi.requestUpdate();
+    }
 
+    private function getPhaseTime() as Number {
+        return _shot.getState() == STATE_EXTRACTION ? _shot.getExtraction() : _shot.getFirstDrops();
+    }
 
-        // adding vibration feature
-        if (_currentDuration == _stateMinDuration || _currentDuration == _stateMaxDuration) {
-            Attention.vibrate([new Attention.VibeProfile(50, 500)]);
+    private function reached(limit as Number, before as Number, now as Number) as Boolean {
+        return before < limit && limit <= now;
+    }
+
+    private function buzz() as Void {
+        if (Attention has :vibrate) {
+            Attention.vibrate([new Attention.VibeProfile(50, 500)] as Array<Attention.VibeProfile>);
         }
+    }
 
-        _view.setTimerValue(_currentDuration, color);
-        _view.setTotalTimer(_totalDuration);
+    // Settings stay closed during the measurement, a stray touch must not cover the timer
+    private function openSettings() as Boolean {
+        if (!_shot.isRunning()) {
+            var menu = new SettingsMenu();
+            WatchUi.pushView(menu, new SettingsMenuDelegate(menu), WatchUi.SLIDE_UP);
+        }
+        return true;
     }
 }
