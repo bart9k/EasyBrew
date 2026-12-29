@@ -15,6 +15,7 @@
     <!-- Recipe -->
     <string id="Dose">Dose</string>
     <string id="Yield">Yield</string>
+    <string id="YieldUnit">Yield unit</string>
     <string id="Basket">Basket</string>
     <string id="DoubleBasket">Double</string>
     <string id="SingleBasket">Single</string>

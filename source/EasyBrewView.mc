@@ -32,7 +32,8 @@ class EasyBrewView extends WatchUi.View {
         dc.clear();
 
         var rows = getRows();
-        var key = _shot.getState().toString();
+        // "54 ml" is as long as "100 g", but wider
+        var key = _shot.getState() + Settings.getYieldUnit();
         for (var i = 0; i < rows.size(); i++) {
             key += "," + rows[i].getLength();
         }
@@ -69,7 +70,7 @@ class EasyBrewView extends WatchUi.View {
 
     private function readyRows() as Array<TextRow> {
         var recipe = new TextRow(Settings.formatTenths(Settings.getDose()) + " g", Graphics.COLOR_WHITE, TextRow.LARGE);
-        recipe.setArrowTo(Settings.getYield().toString() + " g");
+        recipe.setArrowTo(Settings.getYield() + " " + Settings.getYieldUnit());
 
         var rows = [
             new TextRow(Texts.get(Rez.Strings.Ready), Graphics.COLOR_GREEN, TextRow.MEDIUM),

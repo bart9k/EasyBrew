@@ -5,7 +5,7 @@ class SettingsMenu extends CompactMenu {
 
     function initialize() {
         CompactMenu.initialize(Rez.Strings.Settings, 0);
-        addGroup([:dose, :yield, :grind, :basket] as Array<Symbol>, false);
+        addGroup([:dose, :yield, :yieldUnit, :grind, :basket] as Array<Symbol>, false);
         addGroup([:firstDropsMin, :firstDropsMax, :extractionMin, :extractionMax, :resetTimes] as Array<Symbol>, true);
         addGroup([:startDelay, :vibration] as Array<Symbol>, true);
         refresh();
@@ -21,7 +21,8 @@ class SettingsMenu extends CompactMenu {
     function refresh() as Void {
         var grind = Settings.getGrind();
         setText(:dose, menuLabel(Rez.Strings.Dose, Settings.formatTenths(Settings.getDose()) + " g"));
-        setText(:yield, menuLabel(Rez.Strings.Yield, Settings.getYield() + " g"));
+        setText(:yield, menuLabel(Rez.Strings.Yield, Settings.getYield() + " " + Settings.getYieldUnit()));
+        setText(:yieldUnit, menuLabel(Rez.Strings.YieldUnit, Settings.getYieldUnit()));
         setText(:grind, menuLabel(Rez.Strings.Grind,
             grind > 0 ? Settings.formatTenths(grind) : Texts.get(Rez.Strings.NotSet)));
         setText(:basket, menuLabel(Rez.Strings.Basket, Settings.getBasket() + " g"));
@@ -64,8 +65,13 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                     Settings.getDose(), " g"), method(:onDose));
                 break;
             case :yield:
-                open(new ValueInput(Rez.Strings.Yield, Settings.YIELD_LOWEST, Settings.YIELD_HIGHEST,
-                    Settings.getYield(), " g"), method(:onYield));
+                open(new ValueInput(Rez.Strings.Yield, Settings.YIELD_LOWEST, Settings.getYieldHighest(),
+                    Settings.getYield(), " " + Settings.getYieldUnit()), method(:onYield));
+                break;
+            case :yieldUnit:
+                Settings.setYieldInMl(!Settings.isYieldInMl());
+                _menu.refresh();
+                WatchUi.requestUpdate();
                 break;
             case :grind:
                 open(new TenthsInput(Rez.Strings.GrindTitle, 0, 999, Settings.getGrind(), ""), method(:onGrind));

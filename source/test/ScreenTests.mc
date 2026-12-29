@@ -59,6 +59,11 @@ function screensFit(logger as Logger) as Boolean {
     Settings.setExtractionMin(40);
     Settings.setExtractionMax(50);
     checkScreen(logger, "ready long", view);
+    Settings.setDose(285);
+    Settings.setYieldInMl(true);
+    Settings.setYield(Settings.YIELD_HIGHEST_ML);
+    checkScreen(logger, "ready ml", view);
+    Settings.setDose(280);
 
     shot.start(0, 30);
     checkScreen(logger, "countdown", view);
@@ -120,6 +125,11 @@ function numberInput(logger as Logger) as Boolean {
     Test.assertEqual(4, dose.getMark("18.5 g")[1]);
     dose.onUpdate(dc);
     checkRows(logger, "dose", dc, dose.getRows());
+
+    var yield = new ValueInput(Rez.Strings.Yield, 1, 225, 225, " ml");
+    yield.onUpdate(dc);
+    checkRows(logger, "yield", dc, yield.getRows());
+    Test.assertEqual(3, yield.getMark("225 ml")[1]);
 
     var delay = new DelayInput(1);
     delay.onUpdate(dc);
@@ -184,6 +194,46 @@ function basketsHaveOwnDoseAndYield(logger as Logger) as Boolean {
     Test.assertEqual(200, Settings.getDose());
     Test.assertEqual(38, Settings.getYield());
     Test.assertEqual(8, Settings.getBasketSize(true));
+    clearAll();
+    return true;
+}
+
+(:test)
+function yieldUnitDoesNotShiftTheValue(logger as Logger) as Boolean {
+    clearAll();
+    var menu = new SettingsMenu();
+    var delegate = new SettingsMenuDelegate(menu);
+    var unit = menu.getItem(menu.findItemById(:yieldUnit)) as CompactMenuItem;
+    var yield = menu.getItem(menu.findItemById(:yield)) as CompactMenuItem;
+    Test.assertEqual("Yield unit: g", unit.getText());
+    delegate.onSelect(unit);
+    Test.assertEqual("Yield unit: ml", unit.getText());
+    Test.assertEqual("Yield: 54 ml", yield.getText());
+    Settings.setBasket(true, 8);
+    Test.assertEqual(30, Settings.getYield());
+    Settings.setBasket(false, 18);
+
+    // Every number comes back, also after confirming it unchanged in the other unit
+    for (var value = 1; value <= Settings.YIELD_HIGHEST_ML; value++) {
+        Settings.setYieldInMl(true);
+        Settings.setYield(value);
+        Settings.setYieldInMl(false);
+        var grams = Settings.getYield();
+        Test.assert(grams >= Settings.YIELD_LOWEST && grams <= Settings.YIELD_HIGHEST);
+        Settings.setYield(grams);
+        Settings.setYieldInMl(true);
+        Test.assertEqual(value, Settings.getYield());
+    }
+    Settings.setYieldInMl(false);
+    Settings.setYield(37);
+    Settings.setYieldInMl(true);
+    Test.assertEqual(56, Settings.getYield());
+    Settings.setYieldInMl(false);
+    Test.assertEqual(37, Settings.getYield());
+    Test.assertEqual(225, Settings.toMl(Settings.YIELD_HIGHEST));
+
+    // The dose stays in grams and is not touched
+    Test.assertEqual(180, Settings.getDose());
     clearAll();
     return true;
 }

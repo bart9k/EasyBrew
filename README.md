@@ -13,6 +13,7 @@
 * BACK on the results goes to Ready, only from there out of the app
 * Settings on the watch (DOWN, swipe up or menu on the Ready and Results screens)
   * dose and grind in tenths, yield in whole grams; a new dose does not change the yield
+  * yield in grams or in milliliters (1 g is about 1.5 ml), the number is converted when the unit changes
   * basket: Double (18 g, yield 36 g) or Single (8 g, yield 20 g), the size can be changed, each one remembers its own dose and yield
   * own time ranges, the total is their sum, with reset to default
   * rows closer to each other than in the system menu, lines between groups

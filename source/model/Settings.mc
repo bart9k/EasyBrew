@@ -27,6 +27,7 @@ module Settings {
     const BASKET_HIGHEST = 40;
     const YIELD_LOWEST = 1;
     const YIELD_HIGHEST = 150;
+    const YIELD_HIGHEST_ML = 225;
 
     // Reading the storage is slow and the values are needed on every redraw
     var _cache as Dictionary<String, Number> = {} as Dictionary<String, Number>;
@@ -43,10 +44,26 @@ module Settings {
 
     // Each basket has its own dose and yield
     function getDose() as Number { return read(doseKey(isSingleBasket()), getBasket() * 10); }
+
+    // In the unit in use. The number is stored as the user entered it, together with its
+    // unit, and converted only here, so changing the unit back and forth never shifts it.
     function getYield() as Number {
         var single = isSingleBasket();
-        return read(yieldKey(single), single ? DEFAULT_SINGLE_YIELD : DEFAULT_DOUBLE_YIELD);
+        var value = read(yieldKey(single), single ? DEFAULT_SINGLE_YIELD : DEFAULT_DOUBLE_YIELD);
+        var enteredInMl = read(yieldInMlKey(single), 0) == 1;
+        if (enteredInMl == isYieldInMl()) {
+            return value;
+        }
+        return enteredInMl ? toGrams(value) : toMl(value);
     }
+
+    function isYieldInMl() as Boolean { return read("yieldInMl", 0) == 1; }
+    function getYieldUnit() as String { return isYieldInMl() ? "ml" : "g"; }
+    function getYieldHighest() as Number { return isYieldInMl() ? YIELD_HIGHEST_ML : YIELD_HIGHEST; }
+
+    // Espresso with crema: 1 g is about 1.5 ml. Rounded to whole numbers.
+    function toMl(grams as Number) as Number { return (grams * 3 + 1) / 2; }
+    function toGrams(ml as Number) as Number { return (ml * 2 + 1) / 3; }
 
     // Size of the basket in use. Both sizes are remembered.
     function isSingleBasket() as Boolean { return read("singleBasket", 0) == 1; }
@@ -69,7 +86,18 @@ module Settings {
     function setDose(value as Number) as Void { write(doseKey(isSingleBasket()), value); }
     function setStartDelay(value as Number) as Void { write("startDelay", value); }
     function setVibration(on as Boolean) as Void { write("vibration", on ? 1 : 0); }
-    function setYield(value as Number) as Void { write(yieldKey(isSingleBasket()), value); }
+    function setYieldInMl(on as Boolean) as Void { write("yieldInMl", on ? 1 : 0); }
+
+    // Confirming the number without a change keeps what the user entered in the other unit
+    function setYield(value as Number) as Void {
+        if (value != getYield()) {
+            var single = isSingleBasket();
+            var inMl = isYieldInMl() ? 1 : 0;
+            write(yieldKey(single), value);
+            write(yieldInMlKey(single), inMl);
+        }
+    }
+
     function setGrind(value as Number) as Void { write("grind", value); }
 
     // Brings back the dose and the yield of this basket. A new size fills in the dose,
@@ -84,6 +112,7 @@ module Settings {
 
     function doseKey(single as Boolean) as String { return single ? "singleDose" : "doubleDose"; }
     function yieldKey(single as Boolean) as String { return single ? "singleYield" : "doubleYield"; }
+    function yieldInMlKey(single as Boolean) as String { return single ? "singleYieldInMl" : "doubleYieldInMl"; }
 
     // Older test versions had one dose and yield for both baskets, the very first one
     // in whole grams. They belong to the basket which was in use.
