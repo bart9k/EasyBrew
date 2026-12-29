@@ -16,6 +16,8 @@
     <string id="SingleBasket">Single</string>
     <string id="Grind">Grind</string>
     <string id="GrindTitle">Grind (0 = none)</string>
+    <string id="StepOne">Step 1</string>
+    <string id="StepTenth">Step 0.1</string>
     <string id="NotSet">Not set</string>
 
     <!-- Settings -->

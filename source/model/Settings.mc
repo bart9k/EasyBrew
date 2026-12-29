@@ -14,7 +14,7 @@ module Settings {
     // Yield offered for a new basket is this many times the dose
     const YIELD_RATIO = 2;
 
-    // Limits offered by the pickers
+    // Limits of the settings
     const TIME_LOWEST = 1;
     const TIME_HIGHEST = 90;
     const DOSE_LOWEST = 1;

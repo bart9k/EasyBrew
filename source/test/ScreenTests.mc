@@ -22,8 +22,11 @@ function createScreen() as Dc {
 function checkScreen(logger as Logger, name as String, view as EasyBrewView) as Void {
     var dc = createScreen();
     view.onUpdate(dc);
+    checkRows(logger, name, dc, view.getRows());
+}
 
-    var rows = view.getRows();
+(:debug)
+function checkRows(logger as Logger, name as String, dc as Dc, rows as Array<TextRow>) as Void {
     var steps = RowStack.findSteps(dc, rows);
     var texts = "";
     for (var i = 0; i < rows.size(); i++) {
@@ -65,6 +68,35 @@ function screensFit(logger as Logger) as Boolean {
     view.prepareResults();
     checkScreen(logger, "results dose", view);
     Storage.clearValues();
+    return true;
+}
+
+(:test)
+function numberInput(logger as Logger) as Boolean {
+    var input = new ValueInput(Rez.Strings.ExtractionMax, 5, 7, 6, " s");
+    var dc = createScreen();
+    input.onUpdate(dc);
+    checkRows(logger, "number", dc, input.getRows());
+    input.move(1);
+    input.move(1);
+    Test.assertEqual(7, input.getValue());
+    input.move(-1);
+    input.move(-1);
+    input.move(-1);
+    Test.assertEqual(5, input.getValue());
+    Test.assert(!input.next());
+
+    var grind = new GrindInput(120);
+    grind.onUpdate(dc);
+    checkRows(logger, "grind", dc, grind.getRows());
+    grind.move(1);
+    Test.assert(grind.next());
+    grind.move(1);
+    Test.assertEqual(131, grind.getValue());
+    Test.assert(!grind.next());
+    Test.assert(grind.previous());
+    grind.move(-1);
+    Test.assertEqual(121, grind.getValue());
     return true;
 }
 

@@ -53,36 +53,36 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         _menu = menu;
     }
 
-    // The limits of the time pickers keep the shortest time from getting over the longest
+    // The limits of the time screens keep the shortest time from getting over the longest
     function onSelect(item as MenuItem) as Void {
         switch (item.getId() as Symbol) {
             case :dose:
-                open(numberPicker(Rez.Strings.Dose, Settings.DOSE_LOWEST, Settings.DOSE_HIGHEST,
+                open(new ValueInput(Rez.Strings.Dose, Settings.DOSE_LOWEST, Settings.DOSE_HIGHEST,
                     Settings.getDose(), " g"), method(:onDose));
                 break;
             case :yield:
-                open(yieldPicker(Settings.getYield()), method(:onYield));
+                open(yieldInput(Settings.getYield()), method(:onYield));
                 break;
             case :grind:
-                open(grindPicker(Settings.getGrind()), method(:onGrind));
+                open(new GrindInput(Settings.getGrind()), method(:onGrind));
                 break;
             case :basket:
                 WatchUi.pushView(new BasketMenu(), new BasketMenuDelegate(_menu), WatchUi.SLIDE_LEFT);
                 break;
             case :firstDropsMin:
-                open(numberPicker(Rez.Strings.FirstDropsMin, Settings.TIME_LOWEST, Settings.getFirstDropsMax(),
+                open(new ValueInput(Rez.Strings.FirstDropsMin, Settings.TIME_LOWEST, Settings.getFirstDropsMax(),
                     Settings.getFirstDropsMin(), " s"), method(:onFirstDropsMin));
                 break;
             case :firstDropsMax:
-                open(numberPicker(Rez.Strings.FirstDropsMax, Settings.getFirstDropsMin(), Settings.TIME_HIGHEST,
+                open(new ValueInput(Rez.Strings.FirstDropsMax, Settings.getFirstDropsMin(), Settings.TIME_HIGHEST,
                     Settings.getFirstDropsMax(), " s"), method(:onFirstDropsMax));
                 break;
             case :extractionMin:
-                open(numberPicker(Rez.Strings.ExtractionMin, Settings.TIME_LOWEST, Settings.getExtractionMax(),
+                open(new ValueInput(Rez.Strings.ExtractionMin, Settings.TIME_LOWEST, Settings.getExtractionMax(),
                     Settings.getExtractionMin(), " s"), method(:onExtractionMin));
                 break;
             case :extractionMax:
-                open(numberPicker(Rez.Strings.ExtractionMax, Settings.getExtractionMin(), Settings.TIME_HIGHEST,
+                open(new ValueInput(Rez.Strings.ExtractionMax, Settings.getExtractionMin(), Settings.TIME_HIGHEST,
                     Settings.getExtractionMax(), " s"), method(:onExtractionMax));
                 break;
             case :resetTimes:
@@ -101,8 +101,8 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             return;
         }
         _menu.refresh();
-        WatchUi.switchToView(yieldPicker(Settings.scaleYield(value, oldDose, Settings.getYield())),
-            new ValuePickerDelegate(method(:onYield)), WatchUi.SLIDE_LEFT);
+        var input = yieldInput(Settings.scaleYield(value, oldDose, Settings.getYield()));
+        WatchUi.switchToView(input, new ValueInputDelegate(input, method(:onYield)), WatchUi.SLIDE_LEFT);
     }
 
     function onYield(value as Number) as Void {
@@ -135,12 +135,12 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         close();
     }
 
-    private function yieldPicker(current as Number) as ValuePicker {
-        return numberPicker(Rez.Strings.Yield, Settings.YIELD_LOWEST, Settings.YIELD_HIGHEST, current, " g");
+    private function yieldInput(current as Number) as ValueInput {
+        return new ValueInput(Rez.Strings.Yield, Settings.YIELD_LOWEST, Settings.YIELD_HIGHEST, current, " g");
     }
 
-    private function open(picker as ValuePicker, callback as ValueCallback) as Void {
-        WatchUi.pushView(picker, new ValuePickerDelegate(callback), WatchUi.SLIDE_LEFT);
+    private function open(input as ValueInput, callback as ValueCallback) as Void {
+        WatchUi.pushView(input, new ValueInputDelegate(input, callback), WatchUi.SLIDE_LEFT);
     }
 
     private function close() as Void {
@@ -170,12 +170,12 @@ class BasketMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as MenuItem) as Void {
         _single = item.getId() == :single;
-        var picker = numberPicker(_single ? Rez.Strings.SingleBasket : Rez.Strings.DoubleBasket,
+        var input = new ValueInput(_single ? Rez.Strings.SingleBasket : Rez.Strings.DoubleBasket,
             Settings.DOSE_LOWEST, Settings.DOSE_HIGHEST, Settings.getBasketSize(_single), " g");
-        WatchUi.pushView(picker, new ValuePickerDelegate(method(:onSize)), WatchUi.SLIDE_LEFT);
+        WatchUi.pushView(input, new ValueInputDelegate(input, method(:onSize)), WatchUi.SLIDE_LEFT);
     }
 
-    // Closes the picker and the basket menu
+    // Closes the number and the basket menu
     function onSize(value as Number) as Void {
         Settings.setBasket(_single, value);
         _menu.refresh();
