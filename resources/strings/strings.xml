@@ -33,8 +33,8 @@
     <!-- Advice -->
     <string id="TooFast">Too fast.</string>
     <string id="TooSlow">Too slow.</string>
-    <string id="GoodTime">Good time.</string>
-    <string id="ChangeNothing">Change nothing.</string>
+    <string id="GreatTiming">Great timing.</string>
+    <string id="Enjoy">Enjoy!</string>
     <string id="UseDose">Use $1$ g, not $2$ g.</string>
     <string id="GrindFiner">Grind finer.</string>
     <string id="GrindCoarser">Grind coarser.</string>

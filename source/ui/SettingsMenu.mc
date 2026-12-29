@@ -5,44 +5,41 @@ class SettingsMenu extends WatchUi.Menu2 {
 
     function initialize() {
         Menu2.initialize({:title => Rez.Strings.Settings});
-        add(Rez.Strings.Dose, :dose);
-        add(Rez.Strings.Yield, :yield);
-        add(Rez.Strings.Grind, :grind);
-        add(Rez.Strings.Basket, :basket);
-        add(Rez.Strings.FirstDropsMin, :firstDropsMin);
-        add(Rez.Strings.FirstDropsMax, :firstDropsMax);
-        add(Rez.Strings.ExtractionMin, :extractionMin);
-        add(Rez.Strings.ExtractionMax, :extractionMax);
-        add(Rez.Strings.ResetTimes, :resetTimes);
+        var ids = [:dose, :yield, :grind, :basket, :firstDropsMin, :firstDropsMax,
+            :extractionMin, :extractionMax, :resetTimes] as Array<Symbol>;
+        for (var i = 0; i < ids.size(); i++) {
+            addItem(new WatchUi.MenuItem("", null, ids[i], null));
+        }
         refresh();
     }
 
-    private function add(label as ResourceId, id as Symbol) as Void {
-        addItem(new WatchUi.MenuItem(label, null, id, null));
-    }
-
-    // Writes the current values under the item names
+    // Name and current value on one line, e.g. "Dose: 18 g"
     function refresh() as Void {
         var grind = Settings.getGrind();
-        setValue(:dose, Settings.getDose() + " g");
-        setValue(:yield, Settings.getYield() + " g");
-        setValue(:grind, grind > 0 ? Settings.formatGrind(grind) : WatchUi.loadResource(Rez.Strings.NotSet) as String);
-        setValue(:basket, (WatchUi.loadResource(Settings.isSingleBasket() ? Rez.Strings.SingleBasket : Rez.Strings.DoubleBasket) as String)
-            + " " + Settings.getBasket() + " g");
-        setValue(:firstDropsMin, Settings.getFirstDropsMin() + " s");
-        setValue(:firstDropsMax, Settings.getFirstDropsMax() + " s");
-        setValue(:extractionMin, Settings.getExtractionMin() + " s");
-        setValue(:extractionMax, Settings.getExtractionMax() + " s");
-        setValue(:resetTimes, Settings.DEFAULT_FIRST_DROPS_MIN + "-" + Settings.DEFAULT_FIRST_DROPS_MAX + " s, "
-            + Settings.DEFAULT_EXTRACTION_MIN + "-" + Settings.DEFAULT_EXTRACTION_MAX + " s");
+        var basket = Settings.isSingleBasket() ? Rez.Strings.SingleBasket : Rez.Strings.DoubleBasket;
+        setText(:dose, menuLabel(Rez.Strings.Dose, Settings.getDose() + " g"));
+        setText(:yield, menuLabel(Rez.Strings.Yield, Settings.getYield() + " g"));
+        setText(:grind, menuLabel(Rez.Strings.Grind,
+            grind > 0 ? Settings.formatGrind(grind) : WatchUi.loadResource(Rez.Strings.NotSet) as String));
+        setText(:basket, menuLabel(Rez.Strings.Basket,
+            (WatchUi.loadResource(basket) as String) + " " + Settings.getBasket() + " g"));
+        setText(:firstDropsMin, menuLabel(Rez.Strings.FirstDropsMin, Settings.getFirstDropsMin() + " s"));
+        setText(:firstDropsMax, menuLabel(Rez.Strings.FirstDropsMax, Settings.getFirstDropsMax() + " s"));
+        setText(:extractionMin, menuLabel(Rez.Strings.ExtractionMin, Settings.getExtractionMin() + " s"));
+        setText(:extractionMax, menuLabel(Rez.Strings.ExtractionMax, Settings.getExtractionMax() + " s"));
+        setText(:resetTimes, WatchUi.loadResource(Rez.Strings.ResetTimes) as String);
     }
 
-    private function setValue(id as Symbol, value as String) as Void {
+    private function setText(id as Symbol, text as String) as Void {
         var item = getItem(findItemById(id));
         if (item != null) {
-            item.setSubLabel(value);
+            item.setLabel(text);
         }
     }
+}
+
+function menuLabel(name as ResourceId, value as String) as String {
+    return (WatchUi.loadResource(name) as String) + ": " + value;
 }
 
 class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
@@ -154,8 +151,8 @@ class BasketMenu extends WatchUi.Menu2 {
 
     function initialize() {
         Menu2.initialize({:title => Rez.Strings.Basket, :focus => Settings.isSingleBasket() ? 1 : 0});
-        addItem(new WatchUi.MenuItem(Rez.Strings.DoubleBasket, Settings.getBasketSize(false) + " g", :double, null));
-        addItem(new WatchUi.MenuItem(Rez.Strings.SingleBasket, Settings.getBasketSize(true) + " g", :single, null));
+        addItem(new WatchUi.MenuItem(menuLabel(Rez.Strings.DoubleBasket, Settings.getBasketSize(false) + " g"), null, :double, null));
+        addItem(new WatchUi.MenuItem(menuLabel(Rez.Strings.SingleBasket, Settings.getBasketSize(true) + " g"), null, :single, null));
     }
 }
 

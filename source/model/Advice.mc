@@ -32,7 +32,7 @@ module Advice {
     // Lines to show, grind is in tenths and 0 means not set
     function getLines(kind as Kind, dose as Number, basket as Number, grind as Number) as Array<String> {
         if (kind == GOOD) {
-            return [text(Rez.Strings.GoodTime), text(Rez.Strings.ChangeNothing)] as Array<String>;
+            return [text(Rez.Strings.GreatTiming), text(Rez.Strings.Enjoy)] as Array<String>;
         }
 
         var fast = kind == FAST_DOSE || kind == FAST_GRIND;

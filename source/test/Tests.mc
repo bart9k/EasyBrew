@@ -39,7 +39,7 @@ function adviceTexts(logger as Logger) as Boolean {
     checkLines(["Too fast.", "Grind finer."], Advice.getLines(Advice.FAST_GRIND, 18, 18, 0));
     checkLines(["Too fast.", "Last grind 12.", "Go a bit finer."], Advice.getLines(Advice.FAST_GRIND, 18, 18, 120));
     checkLines(["Too fast.", "Use 18 g, not 6 g."], Advice.getLines(Advice.FAST_DOSE, 6, 18, 120));
-    checkLines(["Good time.", "Change nothing."], Advice.getLines(Advice.GOOD, 18, 18, 120));
+    checkLines(["Great timing.", "Enjoy!"], Advice.getLines(Advice.GOOD, 18, 18, 120));
     checkLines(["Too slow.", "Use 18 g, not 22 g."], Advice.getLines(Advice.SLOW_DOSE, 22, 18, 0));
     checkLines(["Too slow.", "Use 8 g, not 18 g."], Advice.getLines(Advice.SLOW_DOSE, 18, 8, 0));
     checkLines(["Too slow.", "Grind coarser."], Advice.getLines(Advice.SLOW_GRIND, 18, 18, 0));
