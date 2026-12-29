@@ -85,6 +85,7 @@ class EasyBrewDelegate extends WatchUi.BehaviorDelegate {
         switch (_shot.getState()) {
             case STATE_READY:
                 _shot.start(now, Settings.getStartDelay());
+                Backlight.start(now);
                 if (_shot.isMeasuring()) {
                     buzz();
                 }
@@ -118,6 +119,7 @@ class EasyBrewDelegate extends WatchUi.BehaviorDelegate {
             }
         }
         if (_shot.isRunning()) {
+            Backlight.keepOn(now);
             scheduleTick(now);
         }
     }

@@ -14,8 +14,8 @@ module Settings {
 
     const DEFAULT_START_DELAY = 3;
 
-    // Yield offered for a new basket is this many times the dose
-    const YIELD_RATIO = 2;
+    const DEFAULT_DOUBLE_YIELD = 36;
+    const DEFAULT_SINGLE_YIELD = 20;
 
     // Limits of the settings
     const TIME_LOWEST = 1;
@@ -41,9 +41,12 @@ module Settings {
 
     function isVibrationOn() as Boolean { return read("vibration", 1) == 1; }
 
-    // The first version saved whole grams as "dose"
-    function getDose() as Number { return read("doseTenths", read("dose", getBasket()) * 10); }
-    function getYield() as Number { return read("yield", getBasket() * YIELD_RATIO); }
+    // Each basket has its own dose and yield
+    function getDose() as Number { return read(doseKey(isSingleBasket()), getBasket() * 10); }
+    function getYield() as Number {
+        var single = isSingleBasket();
+        return read(yieldKey(single), single ? DEFAULT_SINGLE_YIELD : DEFAULT_DOUBLE_YIELD);
+    }
 
     // Size of the basket in use. Both sizes are remembered.
     function isSingleBasket() as Boolean { return read("singleBasket", 0) == 1; }
@@ -63,21 +66,41 @@ module Settings {
     function setFirstDropsMax(value as Number) as Void { write("firstDropsMax", value); }
     function setExtractionMin(value as Number) as Void { write("extractionMin", value); }
     function setExtractionMax(value as Number) as Void { write("extractionMax", value); }
-    function setDose(value as Number) as Void { write("doseTenths", value); }
+    function setDose(value as Number) as Void { write(doseKey(isSingleBasket()), value); }
     function setStartDelay(value as Number) as Void { write("startDelay", value); }
     function setVibration(on as Boolean) as Void { write("vibration", on ? 1 : 0); }
-    function setYield(value as Number) as Void { write("yield", value); }
+    function setYield(value as Number) as Void { write(yieldKey(isSingleBasket()), value); }
     function setGrind(value as Number) as Void { write("grind", value); }
 
-    // A changed basket fills in the dose and the yield: 18 -> 36 g, 8 -> 16 g
+    // Brings back the dose and the yield of this basket. A new size fills in the dose,
+    // the yield is the amount in the cup and stays.
     function setBasket(single as Boolean, size as Number) as Void {
-        if (single == isSingleBasket() && size == getBasket()) {
-            return;
-        }
         write("singleBasket", single ? 1 : 0);
-        write(single ? "singleBasketSize" : "doubleBasketSize", size);
-        setDose(size * 10);
-        setYield(size * YIELD_RATIO);
+        if (size != getBasketSize(single)) {
+            write(single ? "singleBasketSize" : "doubleBasketSize", size);
+            setDose(size * 10);
+        }
+    }
+
+    function doseKey(single as Boolean) as String { return single ? "singleDose" : "doubleDose"; }
+    function yieldKey(single as Boolean) as String { return single ? "singleYield" : "doubleYield"; }
+
+    // Older test versions had one dose and yield for both baskets, the very first one
+    // in whole grams. They belong to the basket which was in use.
+    function moveOldValues() as Void {
+        var dose = read("doseTenths", read("dose", 0) * 10);
+        var yield = read("yield", 0);
+        if (dose > 0) {
+            setDose(dose);
+        }
+        if (yield > 0) {
+            setYield(yield);
+        }
+        if (dose > 0 || yield > 0) {
+            remove("doseTenths");
+            remove("dose");
+            remove("yield");
+        }
     }
 
     function resetTimes() as Void {
@@ -85,16 +108,6 @@ module Settings {
         remove("firstDropsMax");
         remove("extractionMin");
         remove("extractionMax");
-    }
-
-    // Yield for a new dose in the same ratio as before, e.g. 18:36 and 16 g -> 32 g.
-    // Both doses are in tenths.
-    function scaleYield(newDose as Number, oldDose as Number, oldYield as Number) as Number {
-        var scaled = (newDose * oldYield + oldDose / 2) / oldDose;
-        if (scaled < YIELD_LOWEST) {
-            return YIELD_LOWEST;
-        }
-        return scaled > YIELD_HIGHEST ? YIELD_HIGHEST : scaled;
     }
 
     // 120 -> "12", 125 -> "12.5"

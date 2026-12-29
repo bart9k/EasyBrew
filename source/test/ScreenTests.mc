@@ -139,6 +139,10 @@ function settingsAreKeptAndReset(logger as Logger) as Boolean {
     var menu = new SettingsMenu();
     var delegate = new SettingsMenuDelegate(menu);
     delegate.onFirstDropsMax(15);
+    // The amount in the cup stays when the dose changes
+    delegate.onDose(200);
+    Test.assertEqual(200, Settings.getDose());
+    Test.assertEqual(36, Settings.getYield());
     delegate.onYield(40);
     delegate.onGrind(125);
     Test.assertEqual(40, Settings.getTotalMax());
@@ -153,37 +157,60 @@ function settingsAreKeptAndReset(logger as Logger) as Boolean {
 }
 
 (:test)
-function basketFillsDoseAndYield(logger as Logger) as Boolean {
+function basketsHaveOwnDoseAndYield(logger as Logger) as Boolean {
     clearAll();
     Test.assertEqual(180, Settings.getDose());
     Test.assertEqual(36, Settings.getYield());
+    Settings.setDose(175);
+    Settings.setYield(38);
 
     Settings.setBasket(true, 8);
     Test.assertEqual(8, Settings.getBasket());
     Test.assertEqual(80, Settings.getDose());
-    Test.assertEqual(16, Settings.getYield());
-
-    // The same basket again keeps the user's dose
+    Test.assertEqual(20, Settings.getYield());
     Settings.setDose(75);
+    Settings.setYield(22);
+
+    // Back to the other one and again to this one
+    Settings.setBasket(false, 18);
+    Test.assertEqual(175, Settings.getDose());
+    Test.assertEqual(38, Settings.getYield());
     Settings.setBasket(true, 8);
     Test.assertEqual(75, Settings.getDose());
+    Test.assertEqual(22, Settings.getYield());
 
+    // A new size changes the dose, not the amount in the cup
     Settings.setBasket(false, 20);
     Test.assertEqual(200, Settings.getDose());
-    Test.assertEqual(40, Settings.getYield());
+    Test.assertEqual(38, Settings.getYield());
     Test.assertEqual(8, Settings.getBasketSize(true));
     clearAll();
     return true;
 }
 
-// Whole grams saved by the first version stay
+// Values saved by the older test versions stay with the basket in use
 (:test)
-function oldDoseIsKept(logger as Logger) as Boolean {
+function oldValuesAreKept(logger as Logger) as Boolean {
     clearAll();
     Storage.setValue("dose", 17);
+    Settings.moveOldValues();
     Test.assertEqual(170, Settings.getDose());
-    Settings.setDose(172);
-    Test.assertEqual(172, Settings.getDose());
+    Test.assertEqual(36, Settings.getYield());
+
+    clearAll();
+    Storage.setValue("singleBasket", 1);
+    Storage.setValue("doseTenths", 85);
+    Storage.setValue("yield", 16);
+    Settings.moveOldValues();
+    Test.assertEqual(85, Settings.getDose());
+    Test.assertEqual(16, Settings.getYield());
+    Settings.setBasket(false, 18);
+    Test.assertEqual(180, Settings.getDose());
+    Test.assertEqual(36, Settings.getYield());
+
+    // Only once
+    Settings.moveOldValues();
+    Test.assertEqual(180, Settings.getDose());
     clearAll();
     return true;
 }
@@ -244,6 +271,19 @@ function vibrationCanBeOff(logger as Logger) as Boolean {
     delegate.onSelect(item);
     Test.assert(Settings.isVibrationOn());
     clearAll();
+    return true;
+}
+
+// The simulated time goes far over the limit, nothing may crash
+(:test)
+function backlightIsGivenUp(logger as Logger) as Boolean {
+    Backlight.start(1000);
+    for (var now = 1000; now < 200000; now += 1000) {
+        Backlight.keepOn(now);
+    }
+    logger.debug("backlight still allowed: " + Backlight.isAllowed());
+    Backlight.keepOn(1001 + Backlight.LONGEST_MS);
+    Test.assert(!Backlight.isAllowed());
     return true;
 }
 

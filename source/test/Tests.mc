@@ -123,15 +123,6 @@ function countdownBeforeTheShot(logger as Logger) as Boolean {
 }
 
 (:test)
-function yieldKeepsTheRatio(logger as Logger) as Boolean {
-    Test.assertEqual(32, Settings.scaleYield(160, 180, 36));
-    Test.assertEqual(40, Settings.scaleYield(200, 180, 36));
-    Test.assertEqual(37, Settings.scaleYield(185, 180, 36));
-    Test.assertEqual(Settings.YIELD_HIGHEST, Settings.scaleYield(400, 10, 36));
-    return true;
-}
-
-(:test)
 function tenthsFormat(logger as Logger) as Boolean {
     Test.assertEqual("12", Settings.formatTenths(120));
     Test.assertEqual("12.5", Settings.formatTenths(125));

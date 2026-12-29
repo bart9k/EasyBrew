@@ -35,10 +35,13 @@ class CompactMenu extends WatchUi.CustomMenu {
 // Watches without gray show the chosen one in a box.
 class CompactMenuItem extends WatchUi.CustomMenuItem {
     private var _text as String;
+    private var _line as Boolean;
 
-    function initialize(id as Symbol, text as String) {
+    // The line above the item separates groups of related items
+    function initialize(id as Symbol, text as String, line as Boolean) {
         CustomMenuItem.initialize(id, {});
         _text = text;
+        _line = line;
     }
 
     function setText(text as String) as Void {
@@ -54,6 +57,9 @@ class CompactMenuItem extends WatchUi.CustomMenuItem {
         var color = focused || !Display.HAS_GRAY ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY;
         dc.setColor(color, Graphics.COLOR_BLACK);
         dc.clear();
+        if (_line) {
+            dc.fillRectangle(dc.getWidth() / 5, 0, dc.getWidth() * 3 / 5, dc.getWidth() / 200 + 1);
+        }
         if (focused && !Display.HAS_GRAY) {
             dc.fillRectangle(0, 0, dc.getWidth(), dc.getHeight());
             color = Graphics.COLOR_BLACK;

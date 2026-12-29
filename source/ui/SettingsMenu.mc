@@ -5,12 +5,16 @@ class SettingsMenu extends CompactMenu {
 
     function initialize() {
         CompactMenu.initialize(Rez.Strings.Settings, 0);
-        var ids = [:dose, :yield, :grind, :basket, :firstDropsMin, :firstDropsMax,
-            :extractionMin, :extractionMax, :startDelay, :vibration, :resetTimes] as Array<Symbol>;
-        for (var i = 0; i < ids.size(); i++) {
-            addItem(new CompactMenuItem(ids[i], ""));
-        }
+        addGroup([:dose, :yield, :grind, :basket] as Array<Symbol>, false);
+        addGroup([:firstDropsMin, :firstDropsMax, :extractionMin, :extractionMax, :resetTimes] as Array<Symbol>, true);
+        addGroup([:startDelay, :vibration] as Array<Symbol>, true);
         refresh();
+    }
+
+    private function addGroup(ids as Array<Symbol>, line as Boolean) as Void {
+        for (var i = 0; i < ids.size(); i++) {
+            addItem(new CompactMenuItem(ids[i], "", line && i == 0));
+        }
     }
 
     // Name and current value on one line, e.g. "Dose: 18 g"
@@ -60,7 +64,8 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                     Settings.getDose(), " g"), method(:onDose));
                 break;
             case :yield:
-                open(yieldInput(Settings.getYield()), method(:onYield));
+                open(new ValueInput(Rez.Strings.Yield, Settings.YIELD_LOWEST, Settings.YIELD_HIGHEST,
+                    Settings.getYield(), " g"), method(:onYield));
                 break;
             case :grind:
                 open(new TenthsInput(Rez.Strings.GrindTitle, 0, 999, Settings.getGrind(), ""), method(:onGrind));
@@ -99,17 +104,9 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         }
     }
 
-    // A new dose offers the yield in the same ratio. Back keeps the old yield.
     function onDose(value as Number) as Void {
-        var oldDose = Settings.getDose();
         Settings.setDose(value);
-        if (value == oldDose) {
-            close();
-            return;
-        }
-        _menu.refresh();
-        var input = yieldInput(Settings.scaleYield(value, oldDose, Settings.getYield()));
-        WatchUi.switchToView(input, new ValueInputDelegate(input, method(:onYield)), WatchUi.SLIDE_LEFT);
+        close();
     }
 
     function onYield(value as Number) as Void {
@@ -147,10 +144,6 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         close();
     }
 
-    private function yieldInput(current as Number) as ValueInput {
-        return new ValueInput(Rez.Strings.Yield, Settings.YIELD_LOWEST, Settings.YIELD_HIGHEST, current, " g");
-    }
-
     private function open(input as ValueInput, callback as ValueCallback) as Void {
         WatchUi.pushView(input, new ValueInputDelegate(input, callback), WatchUi.SLIDE_LEFT);
     }
@@ -166,8 +159,8 @@ class BasketMenu extends CompactMenu {
 
     function initialize() {
         CompactMenu.initialize(Rez.Strings.Basket, Settings.isSingleBasket() ? 1 : 0);
-        addItem(new CompactMenuItem(:double, menuLabel(Rez.Strings.DoubleBasket, Settings.getBasketSize(false) + " g")));
-        addItem(new CompactMenuItem(:single, menuLabel(Rez.Strings.SingleBasket, Settings.getBasketSize(true) + " g")));
+        addItem(new CompactMenuItem(:double, menuLabel(Rez.Strings.DoubleBasket, Settings.getBasketSize(false) + " g"), false));
+        addItem(new CompactMenuItem(:single, menuLabel(Rez.Strings.SingleBasket, Settings.getBasketSize(true) + " g"), false));
     }
 }
 
