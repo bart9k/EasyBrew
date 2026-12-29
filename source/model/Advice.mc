@@ -1,8 +1,8 @@
 import Toybox.Lang;
-import Toybox.WatchUi;
 
 // What to change for the next shot. Only one thing at a time: first the dose,
-// if it does not fit the basket, and only then the grind.
+// if it does not fit the basket, and only then the grind. Dose and grind are in tenths,
+// the basket is in grams.
 module Advice {
     enum Kind {
         GOOD,
@@ -21,35 +21,38 @@ module Advice {
     function decide(total as Number, totalMin as Number, totalMax as Number,
                     dose as Number, basket as Number) as Kind {
         if (total < totalMin) {
-            return basket - dose > getTolerance(basket) ? FAST_DOSE : FAST_GRIND;
+            return basket * 10 - dose > getTolerance(basket) * 10 ? FAST_DOSE : FAST_GRIND;
         }
         if (total > totalMax) {
-            return dose - basket > getTolerance(basket) ? SLOW_DOSE : SLOW_GRIND;
+            return dose - basket * 10 > getTolerance(basket) * 10 ? SLOW_DOSE : SLOW_GRIND;
         }
         return GOOD;
     }
 
-    // Lines to show, grind is in tenths and 0 means not set
+    // Lines to show, grind 0 means not set
     function getLines(kind as Kind, dose as Number, basket as Number, grind as Number) as Array<String> {
         if (kind == GOOD) {
-            return [text(Rez.Strings.GreatTiming), text(Rez.Strings.Enjoy)] as Array<String>;
+            return [getVerdict(kind), Texts.get(Rez.Strings.Enjoy)] as Array<String>;
         }
 
         var fast = kind == FAST_DOSE || kind == FAST_GRIND;
-        var lines = [text(fast ? Rez.Strings.TooFast : Rez.Strings.TooSlow)] as Array<String>;
+        var lines = [getVerdict(kind)] as Array<String>;
 
         if (kind == FAST_DOSE || kind == SLOW_DOSE) {
-            lines.add(Lang.format(text(Rez.Strings.UseDose), [basket, dose]));
+            lines.add(Lang.format(Texts.get(Rez.Strings.UseDose), [basket, Settings.formatTenths(dose)]));
         } else if (grind > 0) {
-            lines.add(Lang.format(text(Rez.Strings.LastGrind), [Settings.formatGrind(grind)]));
-            lines.add(text(fast ? Rez.Strings.GoFiner : Rez.Strings.GoCoarser));
+            lines.add(Lang.format(Texts.get(Rez.Strings.LastGrind), [Settings.formatTenths(grind)]));
+            lines.add(Texts.get(fast ? Rez.Strings.GoFiner : Rez.Strings.GoCoarser));
         } else {
-            lines.add(text(fast ? Rez.Strings.GrindFiner : Rez.Strings.GrindCoarser));
+            lines.add(Texts.get(fast ? Rez.Strings.GrindFiner : Rez.Strings.GrindCoarser));
         }
         return lines;
     }
 
-    function text(id as ResourceId) as String {
-        return WatchUi.loadResource(id) as String;
+    function getVerdict(kind as Kind) as String {
+        if (kind == GOOD) {
+            return Texts.get(Rez.Strings.GreatTiming);
+        }
+        return Texts.get(kind == FAST_DOSE || kind == FAST_GRIND ? Rez.Strings.TooFast : Rez.Strings.TooSlow);
     }
 }

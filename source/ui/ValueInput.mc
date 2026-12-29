@@ -49,14 +49,28 @@ class ValueInput extends WatchUi.View {
     }
 
     function getRows() as Array<TextRow> {
+        var number = new TextRow(format(_value), Graphics.COLOR_WHITE, TextRow.LARGE);
+        var mark = getMark(number.text);
+        number.setMark(mark[0], mark[1]);
         return [
-            new TextRow(WatchUi.loadResource(_title) as String, Graphics.COLOR_YELLOW, TextRow.MEDIUM),
-            new TextRow(format(_value) + _suffix, Graphics.COLOR_WHITE, TextRow.LARGE)
+            new TextRow(Texts.get(_title), Graphics.COLOR_YELLOW, TextRow.MEDIUM),
+            number,
+            new TextRow(Texts.get(getHint()), Graphics.COLOR_LT_GRAY, TextRow.SMALL)
         ] as Array<TextRow>;
     }
 
     function format(value as Number) as String {
-        return value.toString();
+        return value.toString() + _suffix;
+    }
+
+    // Beginning and end of the part which the buttons change now
+    function getMark(text as String) as [Number, Number] {
+        return [0, text.length() - _suffix.length()];
+    }
+
+    // What the start button does now
+    function getHint() as ResourceId {
+        return Rez.Strings.StartSaves;
     }
 
     function onUpdate(dc as Dc) as Void {
@@ -64,28 +78,40 @@ class ValueInput extends WatchUi.View {
         dc.clear();
         RowStack.draw(dc, getRows());
 
-        // Arrows up and down, only where the value can go
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        var height = dc.getHeight();
-        var x = (height < dc.getWidth() ? height : dc.getWidth()) / 2;
-        var size = height / 16;
+        // Only where the value can go
         if (_value < _max) {
-            var top = height / 16;
-            dc.fillPolygon([[x, top], [x + size, top + size], [x - size, top + size]] as Array<Point2D>);
+            RowStack.drawArrow(dc, true);
         }
         if (_value > _min) {
-            var bottom = height - height / 16;
-            dc.fillPolygon([[x, bottom], [x + size, bottom - size], [x - size, bottom - size]] as Array<Point2D>);
+            RowStack.drawArrow(dc, false);
         }
     }
 }
 
-// Grinder setting in tenths: first whole numbers, after confirming tenths
-class GrindInput extends ValueInput {
-    private var _tenths as Boolean = false;
+// Delay before the measurement, 0 is shown as a word
+class DelayInput extends ValueInput {
 
     function initialize(current as Number) {
-        ValueInput.initialize(Rez.Strings.GrindTitle, 0, 999, current, "");
+        ValueInput.initialize(Rez.Strings.StartDelay, 0, Settings.START_DELAY_HIGHEST, current, " s");
+    }
+
+    function format(value as Number) as String {
+        return value == 0 ? Texts.get(Rez.Strings.Off) : ValueInput.format(value);
+    }
+
+    function getMark(text as String) as [Number, Number] {
+        return getValue() == 0 ? [0, text.length()] : ValueInput.getMark(text);
+    }
+}
+
+// Value in tenths: first whole numbers, after confirming tenths
+class TenthsInput extends ValueInput {
+    private var _tenths as Boolean = false;
+    private var _unit as String;
+
+    function initialize(title as ResourceId, min as Number, max as Number, current as Number, suffix as String) {
+        ValueInput.initialize(title, min, max, current, suffix);
+        _unit = suffix;
     }
 
     function getStep() as Number {
@@ -100,15 +126,17 @@ class GrindInput extends ValueInput {
         return setTenths(false);
     }
 
-    function getRows() as Array<TextRow> {
-        var rows = ValueInput.getRows();
-        rows.add(new TextRow(WatchUi.loadResource(_tenths ? Rez.Strings.StepTenth : Rez.Strings.StepOne) as String,
-            Graphics.COLOR_LT_GRAY, TextRow.SMALL));
-        return rows;
+    function format(value as Number) as String {
+        return (value / 10) + "." + (value % 10) + _unit;
     }
 
-    function format(value as Number) as String {
-        return (value / 10).toString() + "." + (value % 10).toString();
+    function getMark(text as String) as [Number, Number] {
+        var end = text.length() - _unit.length();
+        return _tenths ? [end - 1, end] : [0, end - 2];
+    }
+
+    function getHint() as ResourceId {
+        return _tenths ? Rez.Strings.StartSaves : Rez.Strings.StartNext;
     }
 
     private function setTenths(tenths as Boolean) as Boolean {

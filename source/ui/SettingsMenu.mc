@@ -6,7 +6,7 @@ class SettingsMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => Rez.Strings.Settings});
         var ids = [:dose, :yield, :grind, :basket, :firstDropsMin, :firstDropsMax,
-            :extractionMin, :extractionMax, :resetTimes] as Array<Symbol>;
+            :extractionMin, :extractionMax, :startDelay, :resetTimes] as Array<Symbol>;
         for (var i = 0; i < ids.size(); i++) {
             addItem(new WatchUi.MenuItem("", null, ids[i], null));
         }
@@ -16,18 +16,18 @@ class SettingsMenu extends WatchUi.Menu2 {
     // Name and current value on one line, e.g. "Dose: 18 g"
     function refresh() as Void {
         var grind = Settings.getGrind();
-        var basket = Settings.isSingleBasket() ? Rez.Strings.SingleBasket : Rez.Strings.DoubleBasket;
-        setText(:dose, menuLabel(Rez.Strings.Dose, Settings.getDose() + " g"));
+        setText(:dose, menuLabel(Rez.Strings.Dose, Settings.formatTenths(Settings.getDose()) + " g"));
         setText(:yield, menuLabel(Rez.Strings.Yield, Settings.getYield() + " g"));
         setText(:grind, menuLabel(Rez.Strings.Grind,
-            grind > 0 ? Settings.formatGrind(grind) : WatchUi.loadResource(Rez.Strings.NotSet) as String));
-        setText(:basket, menuLabel(Rez.Strings.Basket,
-            (WatchUi.loadResource(basket) as String) + " " + Settings.getBasket() + " g"));
-        setText(:firstDropsMin, menuLabel(Rez.Strings.FirstDropsMin, Settings.getFirstDropsMin() + " s"));
-        setText(:firstDropsMax, menuLabel(Rez.Strings.FirstDropsMax, Settings.getFirstDropsMax() + " s"));
-        setText(:extractionMin, menuLabel(Rez.Strings.ExtractionMin, Settings.getExtractionMin() + " s"));
-        setText(:extractionMax, menuLabel(Rez.Strings.ExtractionMax, Settings.getExtractionMax() + " s"));
-        setText(:resetTimes, WatchUi.loadResource(Rez.Strings.ResetTimes) as String);
+            grind > 0 ? Settings.formatTenths(grind) : Texts.get(Rez.Strings.NotSet)));
+        setText(:basket, menuLabel(Rez.Strings.Basket, Settings.getBasket() + " g"));
+        setText(:firstDropsMin, menuLabel(Rez.Strings.DropsMinItem, Settings.getFirstDropsMin() + " s"));
+        setText(:firstDropsMax, menuLabel(Rez.Strings.DropsMaxItem, Settings.getFirstDropsMax() + " s"));
+        setText(:extractionMin, menuLabel(Rez.Strings.ExtractMinItem, Settings.getExtractionMin() + " s"));
+        setText(:extractionMax, menuLabel(Rez.Strings.ExtractMaxItem, Settings.getExtractionMax() + " s"));
+        var delay = Settings.getStartDelay();
+        setText(:startDelay, menuLabel(Rez.Strings.StartDelay, delay > 0 ? delay + " s" : Texts.get(Rez.Strings.Off)));
+        setText(:resetTimes, Texts.get(Rez.Strings.ResetTimes));
     }
 
     private function setText(id as Symbol, text as String) as Void {
@@ -39,7 +39,7 @@ class SettingsMenu extends WatchUi.Menu2 {
 }
 
 function menuLabel(name as ResourceId, value as String) as String {
-    return (WatchUi.loadResource(name) as String) + ": " + value;
+    return Texts.get(name) + ": " + value;
 }
 
 class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
@@ -54,14 +54,14 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     function onSelect(item as MenuItem) as Void {
         switch (item.getId() as Symbol) {
             case :dose:
-                open(new ValueInput(Rez.Strings.Dose, Settings.DOSE_LOWEST, Settings.DOSE_HIGHEST,
+                open(new TenthsInput(Rez.Strings.Dose, Settings.DOSE_LOWEST, Settings.DOSE_HIGHEST,
                     Settings.getDose(), " g"), method(:onDose));
                 break;
             case :yield:
                 open(yieldInput(Settings.getYield()), method(:onYield));
                 break;
             case :grind:
-                open(new GrindInput(Settings.getGrind()), method(:onGrind));
+                open(new TenthsInput(Rez.Strings.GrindTitle, 0, 999, Settings.getGrind(), ""), method(:onGrind));
                 break;
             case :basket:
                 WatchUi.pushView(new BasketMenu(), new BasketMenuDelegate(_menu), WatchUi.SLIDE_LEFT);
@@ -82,8 +82,11 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 open(new ValueInput(Rez.Strings.ExtractionMax, Settings.getExtractionMin(), Settings.TIME_HIGHEST,
                     Settings.getExtractionMax(), " s"), method(:onExtractionMax));
                 break;
+            case :startDelay:
+                open(new DelayInput(Settings.getStartDelay()), method(:onStartDelay));
+                break;
             case :resetTimes:
-                WatchUi.pushView(new WatchUi.Confirmation(WatchUi.loadResource(Rez.Strings.ResetTimesQuestion) as String),
+                WatchUi.pushView(new WatchUi.Confirmation(Texts.get(Rez.Strings.ResetTimesQuestion)),
                     new ResetTimesDelegate(_menu), WatchUi.SLIDE_LEFT);
                 break;
         }
@@ -132,6 +135,11 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         close();
     }
 
+    function onStartDelay(value as Number) as Void {
+        Settings.setStartDelay(value);
+        close();
+    }
+
     private function yieldInput(current as Number) as ValueInput {
         return new ValueInput(Rez.Strings.Yield, Settings.YIELD_LOWEST, Settings.YIELD_HIGHEST, current, " g");
     }
@@ -168,7 +176,7 @@ class BasketMenuDelegate extends WatchUi.Menu2InputDelegate {
     function onSelect(item as MenuItem) as Void {
         _single = item.getId() == :single;
         var input = new ValueInput(_single ? Rez.Strings.SingleBasket : Rez.Strings.DoubleBasket,
-            Settings.DOSE_LOWEST, Settings.DOSE_HIGHEST, Settings.getBasketSize(_single), " g");
+            Settings.BASKET_LOWEST, Settings.BASKET_HIGHEST, Settings.getBasketSize(_single), " g");
         WatchUi.pushView(input, new ValueInputDelegate(input, method(:onSize)), WatchUi.SLIDE_LEFT);
     }
 

@@ -18,6 +18,9 @@ class TextRow {
     var color as ColorType;
     var size as Size;
 
+    private var _markFrom as Number = 0;
+    private var _markTo as Number = 0;
+
     function initialize(rowText as String, rowColor as ColorType, rowSize as Size) {
         text = rowText;
         color = rowColor;
@@ -27,6 +30,18 @@ class TextRow {
     // Draws "text -> value". The arrow is a shape, not every watch font has the character.
     function setArrowTo(value as String) as Void {
         arrowTo = value;
+    }
+
+    // Underlines the characters between these two positions, the others are gray.
+    // The line is there for black and white watches.
+    function setMark(from as Number, to as Number) as Void {
+        _markFrom = from;
+        _markTo = to;
+    }
+
+    function getLength() as Number {
+        var target = arrowTo;
+        return target == null ? text.length() : text.length() + 1 + target.length();
     }
 
     // Fonts from the biggest one that suits this row to the smallest
@@ -61,6 +76,9 @@ class TextRow {
     function draw(dc as Dc, centerX as Number, top as Number, font as FontDefinition) as Void {
         var x = centerX - getWidth(dc, font) / 2;
         dc.drawText(x, top, font, text, Graphics.TEXT_JUSTIFY_LEFT);
+        if (_markTo > _markFrom) {
+            drawMark(dc, x, top, font);
+        }
 
         var target = arrowTo;
         if (target == null) {
@@ -78,6 +96,34 @@ class TextRow {
         dc.drawLine(right - head, y + head, right, y);
         dc.drawText(x + width, top, font, target, Graphics.TEXT_JUSTIFY_LEFT);
     }
+
+    private function drawMark(dc as Dc, x as Number, top as Number, font as FontDefinition) as Void {
+        var marked = text.substring(_markFrom, _markTo) as String;
+        var before = text.substring(0, _markFrom) as String;
+        var left = x + dc.getTextWidthInPixels(before, font);
+        var width = dc.getTextWidthInPixels(marked, font);
+        if (!RowStack.isInstinct()) {
+            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(x, top, font, text, Graphics.TEXT_JUSTIFY_LEFT);
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(left, top, font, marked, Graphics.TEXT_JUSTIFY_LEFT);
+        }
+        var thickness = dc.getHeight() / 80 + 1;
+        dc.fillRectangle(left, top + Graphics.getFontAscent(font) + 1, width, thickness);
+    }
+}
+
+// Where and how big one row is
+class RowPlace {
+    var font as FontDefinition;
+    var centerX as Number;
+    var top as Number;
+
+    function initialize(rowFont as FontDefinition, rowCenterX as Number, rowTop as Number) {
+        font = rowFont;
+        centerX = rowCenterX;
+        top = rowTop;
+    }
 }
 
 // Puts rows under each other in the middle of the screen. Picks the biggest fonts
@@ -86,21 +132,45 @@ module RowStack {
     const SMALLEST = 4;
 
     function draw(dc as Dc, rows as Array<TextRow>) as Void {
+        drawLayout(dc, rows, findLayout(dc, rows));
+    }
+
+    function findLayout(dc as Dc, rows as Array<TextRow>) as Array<RowPlace> {
         var steps = findSteps(dc, rows);
         var top = findTop(dc, rows, steps);
         if (top == null) {
             top = getCenteredTop(dc, rows, steps);
         }
 
-        var mono = isInstinct();
+        var places = [] as Array<RowPlace>;
         for (var i = 0; i < rows.size(); i++) {
             var font = getFont(rows[i], steps);
             var height = dc.getFontHeight(font);
             var bounds = getBounds(dc, top, height);
-            dc.setColor(mono ? Graphics.COLOR_WHITE : rows[i].color, Graphics.COLOR_TRANSPARENT);
-            rows[i].draw(dc, (bounds[0] + bounds[1]) / 2, top, font);
+            places.add(new RowPlace(font, (bounds[0] + bounds[1]) / 2, top));
             top += height;
         }
+        return places;
+    }
+
+    function drawLayout(dc as Dc, rows as Array<TextRow>, places as Array<RowPlace>) as Void {
+        var mono = isInstinct();
+        for (var i = 0; i < rows.size(); i++) {
+            var place = places[i];
+            dc.setColor(mono ? Graphics.COLOR_WHITE : rows[i].color, Graphics.COLOR_TRANSPARENT);
+            rows[i].draw(dc, place.centerX, place.top, place.font);
+        }
+    }
+
+    // Small triangle at the top or at the bottom edge
+    function drawArrow(dc as Dc, up as Boolean) as Void {
+        var height = dc.getHeight();
+        var x = (height < dc.getWidth() ? height : dc.getWidth()) / 2;
+        var size = height / 16;
+        var tip = up ? size : height - size;
+        var base = up ? tip + size : tip - size;
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([[x, tip], [x + size, base], [x - size, base]] as Array<Point2D>);
     }
 
     // How many times the fonts have to get smaller, until everything fits.

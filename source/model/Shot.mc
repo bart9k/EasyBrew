@@ -2,54 +2,69 @@ import Toybox.Lang;
 
 enum ShotState {
     STATE_READY,
+    STATE_COUNTDOWN,
     STATE_FIRST_DROPS,
     STATE_EXTRACTION,
     STATE_RESULTS
 }
 
 // One measured shot. The clock is passed in (milliseconds), the class only does
-// the counting. Times are whole seconds and first drops + extraction is always
-// exactly the total, so the numbers on the screen add up.
+// the counting. Each phase counts whole seconds from its own button press, and the
+// total is their sum, so the numbers on the screen always add up.
 class Shot {
     private var _state as ShotState = STATE_READY;
-    private var _startedAt as Number = 0;
+    // Start of the current phase, during the countdown it is in the future
+    private var _phaseStart as Number = 0;
+    private var _countdown as Number = 0;
     private var _firstDrops as Number = 0;
-    private var _total as Number = 0;
+    private var _extraction as Number = 0;
 
     function initialize() {
     }
 
     function getState() as ShotState { return _state; }
+    function getCountdown() as Number { return _countdown; }
     function getFirstDrops() as Number { return _firstDrops; }
-    function getExtraction() as Number { return _total - _firstDrops; }
-    function getTotal() as Number { return _total; }
+    function getExtraction() as Number { return _extraction; }
+    function getTotal() as Number { return _firstDrops + _extraction; }
 
+    // The countdown or the measurement
     function isRunning() as Boolean {
+        return _state == STATE_COUNTDOWN || isMeasuring();
+    }
+
+    function isMeasuring() as Boolean {
         return _state == STATE_FIRST_DROPS || _state == STATE_EXTRACTION;
     }
 
-    // The only button of the measurement: start, first drops, machine off, next shot
+    // The measurement begins after the delay in seconds, with 0 right away
+    function start(now as Number, delay as Number) as Void {
+        reset();
+        _phaseStart = now + delay * 1000;
+        _countdown = delay;
+        _state = delay > 0 ? STATE_COUNTDOWN : STATE_FIRST_DROPS;
+    }
+
+    // The button during the measurement: first drops, machine off
     function press(now as Number) as Void {
-        tick(now);
-        switch (_state) {
-            case STATE_READY:
-                _startedAt = now;
-                _firstDrops = 0;
-                _total = 0;
-                _state = STATE_FIRST_DROPS;
-                break;
-            case STATE_FIRST_DROPS:
-                _state = STATE_EXTRACTION;
-                break;
-            case STATE_EXTRACTION:
-                _state = STATE_RESULTS;
-                break;
-            case STATE_RESULTS:
-                _firstDrops = 0;
-                _total = 0;
-                _state = STATE_READY;
-                break;
+        if (!isMeasuring()) {
+            return;
         }
+        tick(now);
+        if (_state == STATE_FIRST_DROPS) {
+            _phaseStart = now;
+            _state = STATE_EXTRACTION;
+        } else {
+            _state = STATE_RESULTS;
+        }
+    }
+
+    // Cancels the countdown or leaves the results
+    function reset() as Void {
+        _countdown = 0;
+        _firstDrops = 0;
+        _extraction = 0;
+        _state = STATE_READY;
     }
 
     // Moves the times to now. Returns true when the shown second has changed.
@@ -57,14 +72,37 @@ class Shot {
         if (!isRunning()) {
             return false;
         }
-        var total = (now - _startedAt) / 1000;
-        if (total == _total) {
-            return false;
+        var elapsed = now - _phaseStart;
+        if (_state == STATE_COUNTDOWN) {
+            if (elapsed < 0) {
+                var countdown = (999 - elapsed) / 1000;
+                var changed = countdown != _countdown;
+                _countdown = countdown;
+                return changed;
+            }
+            _countdown = 0;
+            _state = STATE_FIRST_DROPS;
+            _firstDrops = elapsed / 1000;
+            return true;
         }
-        _total = total;
+        var seconds = elapsed / 1000;
         if (_state == STATE_FIRST_DROPS) {
-            _firstDrops = total;
+            var changed = seconds != _firstDrops;
+            _firstDrops = seconds;
+            return changed;
         }
-        return true;
+        var changed = seconds != _extraction;
+        _extraction = seconds;
+        return changed;
+    }
+
+    // Milliseconds until the shown second changes
+    function getTimeToNextSecond(now as Number) as Number {
+        var elapsed = now - _phaseStart;
+        if (elapsed < 0) {
+            var rest = -elapsed % 1000;
+            return rest == 0 ? 1000 : rest;
+        }
+        return 1000 - elapsed % 1000;
     }
 }

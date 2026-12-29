@@ -7,6 +7,10 @@
     <string id="Extraction">Extraction</string>
     <string id="Total">Total</string>
     <string id="Results">Results</string>
+    <string id="MachineOn">Machine on at 0</string>
+    <string id="CancelHint">BACK: cancel</string>
+    <string id="NewShotQuestion">New shot?</string>
+    <string id="NoShots">No shots yet</string>
 
     <!-- Recipe -->
     <string id="Dose">Dose</string>
@@ -16,19 +20,30 @@
     <string id="SingleBasket">Single</string>
     <string id="Grind">Grind</string>
     <string id="GrindTitle">Grind (0 = none)</string>
-    <string id="StepOne">Step 1</string>
-    <string id="StepTenth">Step 0.1</string>
+    <string id="GrindShort">grind</string>
     <string id="NotSet">Not set</string>
 
     <!-- Settings -->
     <string id="Settings">Settings</string>
-    <string id="SettingsHint">Up/down: settings</string>
+    <string id="SettingsButton">DOWN: settings</string>
+    <string id="SettingsSwipe">Swipe up: settings</string>
+    <string id="HistoryButton">UP: last shots</string>
+    <string id="HistorySwipe">Swipe down: shots</string>
+    <string id="StartNext">START: next</string>
+    <string id="StartSaves">START: save</string>
+    <string id="StartDelay">Delay start</string>
+    <string id="Off">Off</string>
     <string id="FirstDropsMin">First drops min</string>
     <string id="FirstDropsMax">First drops max</string>
     <string id="ExtractionMin">Extraction min</string>
     <string id="ExtractionMax">Extraction max</string>
-    <string id="ResetTimes">Reset times</string>
-    <string id="ResetTimesQuestion">Reset times to default?</string>
+    <!-- Shorter names for the menu, longer ones do not fit on one line -->
+    <string id="DropsMinItem">Drops min</string>
+    <string id="DropsMaxItem">Drops max</string>
+    <string id="ExtractMinItem">Extract min</string>
+    <string id="ExtractMaxItem">Extract max</string>
+    <string id="ResetTimes">Reset time ranges</string>
+    <string id="ResetTimesQuestion">Reset time ranges to default?</string>
 
     <!-- Advice -->
     <string id="TooFast">Too fast.</string>

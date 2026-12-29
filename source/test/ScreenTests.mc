@@ -3,6 +3,7 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.Test;
+import Toybox.WatchUi;
 
 // Screen tests, run them in the simulator for each type of display
 
@@ -16,6 +17,12 @@ function createScreen() as Dc {
         return Graphics.createBufferedBitmap(options).get().getDc();
     }
     return (new Graphics.BufferedBitmap(options)).getDc();
+}
+
+(:debug)
+function clearAll() as Void {
+    Storage.clearValues();
+    Settings.forget();
 }
 
 (:debug)
@@ -39,7 +46,7 @@ function checkRows(logger as Logger, name as String, dc as Dc, rows as Array<Tex
 // A whole shot through the button, with the longest texts
 (:test)
 function screensFit(logger as Logger) as Boolean {
-    Storage.clearValues();
+    clearAll();
     var shot = new Shot();
     var view = new EasyBrewView(shot);
     checkScreen(logger, "ready", view);
@@ -53,21 +60,26 @@ function screensFit(logger as Logger) as Boolean {
     Settings.setExtractionMax(50);
     checkScreen(logger, "ready long", view);
 
-    shot.press(0);
+    shot.start(0, 30);
+    checkScreen(logger, "countdown", view);
+    shot.start(0, 0);
     shot.tick(28000);
     checkScreen(logger, "first drops", view);
     shot.press(28000);
     shot.tick(128000);
     checkScreen(logger, "extraction", view);
     shot.press(128000);
-    view.prepareResults();
+    view.showResults(ShotHistory.add(shot));
     checkScreen(logger, "results grind", view);
+    checkRows(logger, "history", createScreen(), new HistoryView().getRows());
 
     Settings.setBasket(false, 18);
-    Settings.setDose(28);
-    view.prepareResults();
+    Settings.setDose(285);
+    view.showResults(ShotHistory.add(shot));
     checkScreen(logger, "results dose", view);
-    Storage.clearValues();
+    checkRows(logger, "history dose", createScreen(), new HistoryView().getRows());
+    clearAll();
+    checkRows(logger, "history empty", createScreen(), new HistoryView().getRows());
     return true;
 }
 
@@ -86,7 +98,7 @@ function numberInput(logger as Logger) as Boolean {
     Test.assertEqual(5, input.getValue());
     Test.assert(!input.next());
 
-    var grind = new GrindInput(120);
+    var grind = new TenthsInput(Rez.Strings.GrindTitle, 0, 999, 120, "");
     grind.onUpdate(dc);
     checkRows(logger, "grind", dc, grind.getRows());
     grind.move(1);
@@ -97,12 +109,30 @@ function numberInput(logger as Logger) as Boolean {
     Test.assert(grind.previous());
     grind.move(-1);
     Test.assertEqual(121, grind.getValue());
+
+    // The underlined part is the one which changes
+    var dose = new TenthsInput(Rez.Strings.Dose, 10, 400, 185, " g");
+    Test.assertEqual("18.5 g", dose.format(185));
+    Test.assertEqual(0, dose.getMark("18.5 g")[0]);
+    Test.assertEqual(2, dose.getMark("18.5 g")[1]);
+    dose.next();
+    Test.assertEqual(3, dose.getMark("18.5 g")[0]);
+    Test.assertEqual(4, dose.getMark("18.5 g")[1]);
+    dose.onUpdate(dc);
+    checkRows(logger, "dose", dc, dose.getRows());
+
+    var delay = new DelayInput(1);
+    delay.onUpdate(dc);
+    checkRows(logger, "delay", dc, delay.getRows());
+    delay.move(-1);
+    Test.assertEqual("Off", delay.format(delay.getValue()));
+    delay.onUpdate(dc);
     return true;
 }
 
 (:test)
 function settingsAreKeptAndReset(logger as Logger) as Boolean {
-    Storage.clearValues();
+    clearAll();
     Test.assertEqual(25, Settings.getTotalMin());
     Test.assertEqual(35, Settings.getTotalMax());
 
@@ -118,51 +148,95 @@ function settingsAreKeptAndReset(logger as Logger) as Boolean {
     Settings.resetTimes();
     Test.assertEqual(35, Settings.getTotalMax());
     Test.assertEqual(40, Settings.getYield());
-    Storage.clearValues();
+    clearAll();
     return true;
 }
 
 (:test)
 function basketFillsDoseAndYield(logger as Logger) as Boolean {
-    Storage.clearValues();
-    Test.assertEqual(18, Settings.getDose());
+    clearAll();
+    Test.assertEqual(180, Settings.getDose());
     Test.assertEqual(36, Settings.getYield());
 
     Settings.setBasket(true, 8);
     Test.assertEqual(8, Settings.getBasket());
-    Test.assertEqual(8, Settings.getDose());
+    Test.assertEqual(80, Settings.getDose());
     Test.assertEqual(16, Settings.getYield());
 
     // The same basket again keeps the user's dose
-    Settings.setDose(7);
+    Settings.setDose(75);
     Settings.setBasket(true, 8);
-    Test.assertEqual(7, Settings.getDose());
+    Test.assertEqual(75, Settings.getDose());
 
     Settings.setBasket(false, 20);
-    Test.assertEqual(20, Settings.getDose());
+    Test.assertEqual(200, Settings.getDose());
     Test.assertEqual(40, Settings.getYield());
     Test.assertEqual(8, Settings.getBasketSize(true));
-    Storage.clearValues();
+    clearAll();
     return true;
 }
 
-// The button itself: ready, first drops, extraction, results, ready
+// Whole grams saved by the first version stay
 (:test)
-function buttonStartsTheNextShot(logger as Logger) as Boolean {
+function oldDoseIsKept(logger as Logger) as Boolean {
+    clearAll();
+    Storage.setValue("dose", 17);
+    Test.assertEqual(170, Settings.getDose());
+    Settings.setDose(172);
+    Test.assertEqual(172, Settings.getDose());
+    clearAll();
+    return true;
+}
+
+// The button itself: ready, countdown, first drops, extraction, results
+(:test)
+function buttonGoesThroughTheShot(logger as Logger) as Boolean {
+    clearAll();
     var shot = new Shot();
     var view = new EasyBrewView(shot);
     var delegate = new EasyBrewDelegate(shot, view);
-    delegate.onSelect();
+    delegate.pressStart(System.getTimer());
+    Test.assertEqual(STATE_COUNTDOWN as Number, shot.getState() as Number);
+    Test.assert(delegate.onBack());
+    Test.assertEqual(STATE_READY as Number, shot.getState() as Number);
+    Test.assert(!delegate.onBack());
+
+    Settings.setStartDelay(0);
+    delegate.pressStart(System.getTimer());
+    Test.assertEqual(STATE_FIRST_DROPS as Number, shot.getState() as Number);
     delegate.onTick();
-    delegate.onSelect();
-    delegate.onSelect();
+    delegate.pressStart(System.getTimer());
+    delegate.pressStart(System.getTimer());
     Test.assertEqual(STATE_RESULTS as Number, shot.getState() as Number);
     Test.assertEqual(6, view.getRows().size());
-    delegate.onSelect();
+    Test.assertEqual(1, ShotHistory.getAll().size());
+
+    new NewShotDelegate(shot).onResponse(WatchUi.CONFIRM_NO);
+    Test.assertEqual(STATE_RESULTS as Number, shot.getState() as Number);
+    new NewShotDelegate(shot).onResponse(WatchUi.CONFIRM_YES);
     Test.assertEqual(STATE_READY as Number, shot.getState() as Number);
-    delegate.onSelect();
-    Test.assertEqual(STATE_FIRST_DROPS as Number, shot.getState() as Number);
-    delegate.onSelect();
-    delegate.onSelect();
+    clearAll();
+    return true;
+}
+
+(:test)
+function lastThreeShotsAreKept(logger as Logger) as Boolean {
+    clearAll();
+    for (var i = 1; i <= 4; i++) {
+        var shot = new Shot();
+        shot.start(0, 0);
+        shot.press(i * 1000);
+        shot.press(i * 1000 + 21000);
+        ShotHistory.add(shot);
+        // A later change does not touch the saved shot
+        Settings.setFirstDropsMax(10 + i);
+    }
+    var shots = ShotHistory.getAll();
+    Test.assertEqual(3, shots.size());
+    Test.assertEqual(4, shots[0].firstDrops);
+    Test.assertEqual(21, shots[0].extraction);
+    Test.assertEqual(13, shots[0].firstDropsMax);
+    Test.assertEqual(2, shots[2].firstDrops);
+    clearAll();
     return true;
 }
