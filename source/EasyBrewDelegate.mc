@@ -8,6 +8,8 @@ class EasyBrewDelegate extends WatchUi.BehaviorDelegate {
     private const SHORTEST_TIMER_MS = 50;
     // Makes sure that the timer comes after the second has changed, not just before
     private const TIMER_MARGIN_MS = 5;
+    private const PULSE_MS = 300;
+    private const PAUSE_MS = 150;
 
     private var _shot as Shot;
     private var _view as EasyBrewView;
@@ -87,7 +89,7 @@ class EasyBrewDelegate extends WatchUi.BehaviorDelegate {
                 _shot.start(now, Settings.getStartDelay());
                 Backlight.start(now);
                 if (_shot.isMeasuring()) {
-                    buzz();
+                    buzz(1);
                 }
                 break;
             case STATE_RESULTS:
@@ -114,9 +116,7 @@ class EasyBrewDelegate extends WatchUi.BehaviorDelegate {
         var before = getPhaseTime();
         if (_shot.tick(now)) {
             WatchUi.requestUpdate();
-            if (_shot.getState() != state || isLimitReached(before, getPhaseTime())) {
-                buzz();
-            }
+            buzz(_shot.getState() != state ? 1 : countPulses(before, getPhaseTime()));
         }
         if (_shot.isRunning()) {
             Backlight.keepOn(now);
@@ -135,18 +135,30 @@ class EasyBrewDelegate extends WatchUi.BehaviorDelegate {
         return _shot.getState() == STATE_EXTRACTION ? _shot.getExtraction() : _shot.getFirstDrops();
     }
 
-    // Beginning or end of the range of the current phase
-    private function isLimitReached(before as Number, now as Number) as Boolean {
+    // One pulse at the beginning and at the end of the range, two at the end of the
+    // extraction, when the machine should go off
+    function countPulses(before as Number, now as Number) as Number {
         var extraction = _shot.getState() == STATE_EXTRACTION;
         var min = extraction ? Settings.getExtractionMin() : Settings.getFirstDropsMin();
         var max = extraction ? Settings.getExtractionMax() : Settings.getFirstDropsMax();
-        return _shot.isMeasuring() && (before < min && min <= now || before < max && max <= now);
+        if (_shot.isMeasuring() && before < max && max <= now) {
+            return extraction ? 2 : 1;
+        }
+        return _shot.isMeasuring() && before < min && min <= now ? 1 : 0;
     }
 
-    private function buzz() as Void {
-        if (Settings.isVibrationOn() && Attention has :vibrate) {
-            Attention.vibrate([new Attention.VibeProfile(100, 300)] as Array<Attention.VibeProfile>);
+    // The pause between two pulses is short, so they feel different from two limits
+    // which are only a second apart
+    private function buzz(pulses as Number) as Void {
+        if (pulses == 0 || !Settings.isVibrationOn() || !(Attention has :vibrate)) {
+            return;
         }
+        var profile = [new Attention.VibeProfile(100, PULSE_MS)] as Array<Attention.VibeProfile>;
+        if (pulses > 1) {
+            profile.add(new Attention.VibeProfile(0, PAUSE_MS));
+            profile.add(new Attention.VibeProfile(100, PULSE_MS));
+        }
+        Attention.vibrate(profile);
     }
 
     // Other screens stay closed during the measurement, a stray touch must not cover the timer
