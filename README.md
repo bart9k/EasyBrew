@@ -1,45 +1,48 @@
-# Easy Brew the Garmin watch app
+# Easy Brew
 
-## version change log
+An espresso timer for Garmin watches. It times the first drops and the extraction, and after the shot it tells you what to change for the next one.
 
-### 1.0.0 (not released yet)
-#### Added features
-* Advice after the shot: what to change next time, one thing at a time (first the dose, then the grind)
-* Next shot from the results after a confirmation, the last three shots are kept (UP on the Ready and Results screens)
-* Only the button controls the measurement, taps on the display do nothing
-* Vibration exactly when the range begins and ends, double at the end of the extraction, can be turned off
-* The display stays lit during the countdown and the measurement (AMOLED watches allow it only for about a minute)
-* The screen lights up when the countdown ends
-* BACK on the results goes to Ready, only from there out of the app
-* Settings on the watch (DOWN, swipe up or menu on the Ready and Results screens)
-  * dose and grind in tenths, yield in whole grams; a new dose does not change the yield
-  * yield in grams or in milliliters (1 g is about 1.5 ml), the number is converted when the unit changes
-  * basket: Double (18 g, yield 36 g) or Single (8 g, yield 20 g), the size can be changed, each one remembers its own dose and yield
-  * own time ranges, the total is their sum, with reset to default
-  * rows closer to each other than in the system menu, lines between groups
-  * delay start: countdown before the measurement, switch the machine on at 0
-* The app is also in the glances (DOWN on the watch face), with the current dose and yield. Watches with Connect IQ 4 or newer.
-* New default range for extraction 20-25 s, total 25-35 s
-* New icon in better resolution
-* Redesign
-  * first phase is called First drops everywhere
-  * removed Done state and goes now directly to results
-  * results show the ranges, so they are clear also on black and white displays
-#### Fixed bugs
-* builds with the strict type check (`monkeyc -l 3`)
+![Easy Brew: dial in your espresso](docs/hero.png)
 
-### 0.9.5 (2023-09-15)
-#### Added feature
-* vibration when entering and leaving the interval
+Everything stays on the watch. Once installed, the app needs no phone, account or internet connection.
 
-### 0.9.1 (2023-07-23)
-* Bug fixes
-  * brew time lower value color
+## Get started
+1. **Install Easy Brew** from the [Connect IQ Store](https://apps.garmin.com/en-US/apps/5967f5aa-4c1c-47af-9a30-064bc48a34e0).
+2. **Press START.** A short countdown begins, turn on the machine at 0.
+3. **Press START again** when the first drops appear, and once more when you stop the machine.
 
-## Planned 
-### features
-* vibrate (DONE) or beep when entering or leaving interval
-* create propper icon for app (half way there)
-* more supported languages and localization
-### bugs
-* icon is not working
+Then you get one piece of advice, for example "Too fast. Grind finer." It is always one change at a time, first the dose, then the grind.
+
+## On the watch
+- START starts the shot, moves to the next phase and offers a new shot. A tap on the screen does nothing, so you cannot stop the timer by accident.
+- UP or a swipe down shows your last three shots.
+- DOWN or a swipe up opens the settings: dose, yield, grinder setting, basket, time ranges, delay start and vibration.
+- BACK cancels the countdown, or goes from the results to Ready.
+- The watch vibrates when a time range begins and ends, twice at the end of the extraction.
+- On watches that support app glances, your current dose and yield are in the glance list.
+
+The default ranges are 5-10 s for the first drops, 20-25 s for the extraction and 25-35 s in total.
+
+The app speaks English.
+
+## What is in here
+- `source/`: the Connect IQ app in Monkey C, tests are in `source/test/`
+- `resources/`: texts and icons
+- `docs/`: the picture above
+
+What changed in each version is in the [changelog](CHANGELOG.md).
+
+## Development
+You need Java, the Connect IQ SDK with the devices from `manifest.xml`, and your own [developer key](https://developer.garmin.com/connect-iq/connect-iq-basics/getting-started/). Build the app for one watch, here the Forerunner 955:
+
+    monkeyc -f monkey.jungle -d fr955 -l 3 -o bin/EasyBrew.prg -y ~/developer_key.der
+
+Tests run in the simulator, start it first with `connectiq`:
+
+    monkeyc -f monkey.jungle -d fr955 -l 3 -t -o bin/EasyBrew-test.prg -y ~/developer_key.der
+    monkeydo bin/EasyBrew-test.prg fr955 -t
+
+## Help
+Questions and problems: open an issue here, or use the contact form on [bart9k.net](https://bart9k.net/contact/?topic=easybrew).
+
+Easy Brew is an independent project, not made or endorsed by Garmin.
