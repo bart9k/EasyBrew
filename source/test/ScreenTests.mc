@@ -307,6 +307,37 @@ function buttonGoesThroughTheShot(logger as Logger) as Boolean {
     return true;
 }
 
+// Double only at the end of the extraction, also when the range is just a second long
+(:test)
+function endOfExtractionIsDouble(logger as Logger) as Boolean {
+    clearAll();
+    Settings.setStartDelay(0);
+    Settings.setExtractionMin(22);
+    Settings.setExtractionMax(23);
+    var shot = new Shot();
+    var delegate = new EasyBrewDelegate(shot, new EasyBrewView(shot));
+    Test.assertEqual(0, delegate.countPulses(4, 5));
+
+    shot.start(0, 0);
+    Test.assertEqual(0, delegate.countPulses(3, 4));
+    Test.assertEqual(1, delegate.countPulses(4, 5));
+    Test.assertEqual(0, delegate.countPulses(5, 6));
+    Test.assertEqual(1, delegate.countPulses(9, 10));
+
+    shot.press(8000);
+    Test.assertEqual(0, delegate.countPulses(4, 5));
+    Test.assertEqual(0, delegate.countPulses(20, 21));
+    Test.assertEqual(1, delegate.countPulses(21, 22));
+    Test.assertEqual(2, delegate.countPulses(22, 23));
+    Test.assertEqual(0, delegate.countPulses(23, 24));
+
+    // Both limits at once, the end matters more
+    Settings.setExtractionMin(23);
+    Test.assertEqual(2, delegate.countPulses(22, 23));
+    clearAll();
+    return true;
+}
+
 (:test)
 function vibrationCanBeOff(logger as Logger) as Boolean {
     clearAll();

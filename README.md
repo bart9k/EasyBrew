@@ -7,7 +7,7 @@
 * Advice after the shot: what to change next time, one thing at a time (first the dose, then the grind)
 * Next shot from the results after a confirmation, the last three shots are kept (UP on the Ready and Results screens)
 * Only the button controls the measurement, taps on the display do nothing
-* Vibration exactly when the range begins and ends, can be turned off
+* Vibration exactly when the range begins and ends, double at the end of the extraction, can be turned off
 * The display stays lit during the countdown and the measurement (AMOLED watches allow it only for about a minute)
 * The screen lights up when the countdown ends
 * BACK on the results goes to Ready, only from there out of the app
