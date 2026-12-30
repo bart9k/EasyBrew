@@ -1,3 +1,62 @@
 <strings>
-    <string id="AppName">EasyBrew</string>
+    <string id="AppName" scope="glance">EasyBrew</string>
+
+    <!-- Phases -->
+    <string id="Ready">Ready</string>
+    <string id="FirstDrops">First drops</string>
+    <string id="Extraction">Extraction</string>
+    <string id="Total">Total</string>
+    <string id="Results">Results</string>
+    <string id="MachineOn">Machine on at 0</string>
+    <string id="CancelHint">BACK: cancel</string>
+    <string id="NewShotQuestion">New shot?</string>
+    <string id="NoShots">No shots yet</string>
+
+    <!-- Recipe -->
+    <string id="Dose">Dose</string>
+    <string id="Yield">Yield</string>
+    <string id="YieldUnit">Yield unit</string>
+    <string id="Basket">Basket</string>
+    <string id="DoubleBasket">Double</string>
+    <string id="SingleBasket">Single</string>
+    <string id="Grind">Grind</string>
+    <string id="GrindTitle">Grind (0 = none)</string>
+    <string id="GrindShort">grind</string>
+    <string id="NotSet">Not set</string>
+
+    <!-- Settings -->
+    <string id="Settings">Settings</string>
+    <string id="SettingsButton">DOWN: settings</string>
+    <string id="SettingsSwipe">Swipe up: settings</string>
+    <string id="HistoryButton">UP: last shots</string>
+    <string id="HistorySwipe">Swipe down: shots</string>
+    <string id="StartNext">START: next</string>
+    <string id="StartSaves">START: save</string>
+    <string id="StartDelay">Delay start</string>
+    <string id="Vibration">Vibration</string>
+    <string id="On">On</string>
+    <string id="Off">Off</string>
+    <string id="FirstDropsMin">First drops min</string>
+    <string id="FirstDropsMax">First drops max</string>
+    <string id="ExtractionMin">Extraction min</string>
+    <string id="ExtractionMax">Extraction max</string>
+    <!-- Shorter names for the menu, longer ones do not fit on one line -->
+    <string id="DropsMinItem">Drops min</string>
+    <string id="DropsMaxItem">Drops max</string>
+    <string id="ExtractMinItem">Extract min</string>
+    <string id="ExtractMaxItem">Extract max</string>
+    <string id="ResetTimes">Reset time ranges</string>
+    <string id="ResetTimesQuestion">Reset time ranges to default?</string>
+
+    <!-- Advice -->
+    <string id="TooFast">Too fast.</string>
+    <string id="TooSlow">Too slow.</string>
+    <string id="GreatTiming">Great timing.</string>
+    <string id="Enjoy">Enjoy!</string>
+    <string id="UseDose">Use $1$ g, not $2$ g.</string>
+    <string id="GrindFiner">Grind finer.</string>
+    <string id="GrindCoarser">Grind coarser.</string>
+    <string id="LastGrind">Last grind $1$.</string>
+    <string id="GoFiner">Go a bit finer.</string>
+    <string id="GoCoarser">Go a bit coarser.</string>
 </strings>

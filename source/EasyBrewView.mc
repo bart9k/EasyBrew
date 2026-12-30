@@ -1,151 +1,105 @@
 import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
-import Toybox.Attention;
 
 class EasyBrewView extends WatchUi.View {
-    private var _typeStateElement;
-    private var _typeDurationElement;
-    private var _currentTimerElement;
-    private var _totalTimerElement;
-    private var _resultsPourElement;
-    private var _resultsBrewElement;
+    private var _shot as Shot;
+    private var _resultRows as Array<TextRow> = [] as Array<TextRow>;
 
-    function initialize() {
+    // Finding the fonts and the places for the rows takes the most time of the drawing.
+    // It is done once for each screen, not every second.
+    private var _layout as Array<RowPlace>?;
+    private var _layoutKey as String = "";
+
+    function initialize(shot as Shot) {
         View.initialize();
+        _shot = shot;
     }
 
-    // Load your resources here
-    function onLayout(dc as Dc) as Void {
-        setLayout(Rez.Layouts.MainLayout(dc));
-
-        _typeStateElement = findDrawableById("type_title");
-        _typeDurationElement = findDrawableById("type_duration");
-        _currentTimerElement = findDrawableById("current_timer");
-        _totalTimerElement = findDrawableById("total_timer");
-        _resultsPourElement = findDrawableById("resultsPour");
-        _resultsBrewElement = findDrawableById("resultsBrew");
-
-        setStateTypeValue(StateType.Ready);
+    // Results belong to the finished shot. They are built once, so changing the
+    // dose or the grind for the next shot does not rewrite them.
+    function showResults(shot as ShotRecord) as Void {
+        _resultRows = ShotRows.buildResults(shot);
     }
 
-    // Called when this View is brought to the foreground. Restore
-    // the state of this View and prepare it to be shown. This includes
-    // loading resources into memory.
-    function onShow() as Void {
-    }
-
-    // Update the view
     function onUpdate(dc as Dc) as Void {
-        // Call the parent onUpdate function to redraw the layout
-        View.onUpdate(dc);
-    }
+        // The whole screen lights up when the countdown ends, it has to be clear
+        // also with the vibration off
+        var flash = _shot.isCountdownOver();
+        var background = RowStack.isInstinct() ? Graphics.COLOR_WHITE : Graphics.COLOR_GREEN;
+        dc.setColor(Graphics.COLOR_WHITE, flash ? background : Graphics.COLOR_BLACK);
+        dc.clear();
 
-    // Called when this View is removed from the screen. Save the
-    // state of this View here. This includes freeing resources from
-    // memory.
-    function onHide() as Void {
-    }
-
-    // This will draw the state label to the screen based on status
-    function setStateTypeValue(stateType as StateType) as Void {
-        var label = "";
-        var durationLabel = "";
-        var color = Graphics.COLOR_GREEN;
-
-        switch(stateType) {
-            case StateType.Ready:
-                label = "Ready";
-                color = Graphics.COLOR_GREEN;
-                break;
-            case StateType.Pouring:
-                label = "Pouring";
-                durationLabel = "(" + DataManager.getPourMinDuration().toString() + "-" + DataManager.getPourMaxDuration().toString() + "s)";
-                color = Graphics.COLOR_YELLOW;
-                break;
-            case StateType.Extraction:
-                label = "Extraction";
-                durationLabel = "(" + DataManager.getBrewMinDuration().toString() + "-" + DataManager.getBrewMaxDuration().toString() + "s)";
-                color = Graphics.COLOR_WHITE;
-                break;
-            case StateType.Done:
-                label = "Done";
-                color = Graphics.COLOR_GREEN;
-                break;
+        var rows = getRows();
+        // "54 ml" is as long as "100 g", but wider
+        var key = _shot.getState() + Settings.getYieldUnit();
+        for (var i = 0; i < rows.size(); i++) {
+            key += "," + rows[i].getLength();
         }
-        _typeStateElement.setText(label);
-        _typeDurationElement.setText(durationLabel);
-        _typeStateElement.setColor(color);
-
-        WatchUi.requestUpdate(); 
+        var layout = _layout;
+        if (layout == null || !key.equals(_layoutKey)) {
+            layout = RowStack.findLayout(dc, rows);
+            _layout = layout;
+            _layoutKey = key;
+        }
+        RowStack.drawLayout(dc, rows, layout, flash ? Graphics.COLOR_BLACK : null);
     }
 
-
-    function setTimerValue(value, color) as Void {
-        var minutes = value/60;
-        var seconds = value%60;
-        var secondsFormatted = seconds > 9 ? seconds.toString() : "0" + seconds.toString();
-        var formattedValue;
-
-        if (value == 0) {
-            formattedValue = "0:00";
-        } else  {
-            formattedValue = minutes.toString() + ":" + secondsFormatted;
+    // What the screen shows in the current state of the shot
+    function getRows() as Array<TextRow> {
+        switch (_shot.getState()) {
+            case STATE_COUNTDOWN:
+                return [
+                    new TextRow(Texts.get(Rez.Strings.MachineOn), Graphics.COLOR_YELLOW, TextRow.MEDIUM),
+                    new TextRow(_shot.getCountdown().toString(), Graphics.COLOR_WHITE, TextRow.NUMBER),
+                    new TextRow(Texts.get(Rez.Strings.CancelHint), Graphics.COLOR_LT_GRAY, TextRow.SMALL)
+                ] as Array<TextRow>;
+            case STATE_FIRST_DROPS:
+                return timerRows(Rez.Strings.FirstDrops, _shot.getFirstDrops(),
+                    Settings.getFirstDropsMin(), Settings.getFirstDropsMax());
+            case STATE_EXTRACTION:
+                return timerRows(Rez.Strings.Extraction, _shot.getExtraction(),
+                    Settings.getExtractionMin(), Settings.getExtractionMax());
+            case STATE_RESULTS:
+                return _resultRows;
+            default:
+                return readyRows();
         }
-        _currentTimerElement.setText(formattedValue);
-        _currentTimerElement.setColor(color);
-        WatchUi.requestUpdate();
     }
 
-    function setTotalTimer(value) as Void {
-        var minutes = value/60;
-        
-        var seconds = value%60;
-        var secondsFormatted = seconds > 9 ? seconds.toString() : "0" + seconds.toString();
+    private function readyRows() as Array<TextRow> {
+        var recipe = new TextRow(Settings.formatTenths(Settings.getDose()) + " g", Graphics.COLOR_WHITE, TextRow.LARGE);
+        recipe.setArrowTo(Settings.getYield() + " " + Settings.getYieldUnit());
 
-        var formattedValue = minutes.toString() + ":" + secondsFormatted;
-
-        _totalTimerElement.setText(formattedValue);
-
-        WatchUi.requestUpdate();
+        var rows = [
+            new TextRow(Texts.get(Rez.Strings.Ready), Graphics.COLOR_GREEN, TextRow.MEDIUM),
+            recipe
+        ] as Array<TextRow>;
+        if (Settings.getGrind() > 0) {
+            rows.add(new TextRow(Texts.get(Rez.Strings.Grind) + " " + Settings.formatTenths(Settings.getGrind()),
+                Graphics.COLOR_WHITE, TextRow.MEDIUM));
+        }
+        // Watches without these buttons use swipes, which go the other way
+        var buttons = (System.getDeviceSettings().inputButtons & System.BUTTON_INPUT_UP) != 0;
+        rows.add(new TextRow(Texts.get(buttons ? Rez.Strings.HistoryButton : Rez.Strings.HistorySwipe),
+            Graphics.COLOR_LT_GRAY, TextRow.SMALL));
+        rows.add(new TextRow(Texts.get(buttons ? Rez.Strings.SettingsButton : Rez.Strings.SettingsSwipe),
+            Graphics.COLOR_LT_GRAY, TextRow.SMALL));
+        return rows;
     }
 
-    function showResults(pourValue, brewValue) as Void {
-        var _stateMinDuration;
-        var _stateMaxDuration;
-        
-        //System.println("A hotovo: pour=" + pourTime.toString() + ", brew=" + + brewTime.toString());
-        
-        // clean old
-        _currentTimerElement.setText("");
-        _typeStateElement.setText("Results");
-        _typeStateElement.setColor(Graphics.COLOR_YELLOW);
+    private function timerRows(title as ResourceId, seconds as Number, min as Number, max as Number) as Array<TextRow> {
+        return [
+            new TextRow(Texts.get(title), Graphics.COLOR_YELLOW, TextRow.MEDIUM),
+            new TextRow(min + "-" + max + " s", Graphics.COLOR_WHITE, TextRow.SMALL),
+            new TextRow(formatTime(seconds), ShotRows.rangeColor(seconds, min, max), TextRow.NUMBER),
+            new TextRow(Texts.get(Rez.Strings.Total) + " " + formatTime(_shot.getTotal()),
+                Graphics.COLOR_WHITE, TextRow.MEDIUM)
+        ] as Array<TextRow>;
+    }
 
-        // pour data and color :)
-        _stateMinDuration = DataManager.getPourMinDuration();
-        _stateMaxDuration = DataManager.getPourMaxDuration();
-
-        // setting color
-        if (_stateMinDuration <= pourValue && pourValue <= _stateMaxDuration) {
-            _resultsPourElement.setColor(Graphics.COLOR_GREEN);
-        } else {
-            _resultsPourElement.setColor(Graphics.COLOR_PINK);
-        }
-        // console debug
-        //System.println("pour: " + _stateMinDuration.toString() + " < " + + pourValue.toString() + " < " + _stateMaxDuration.toString());
-        _resultsPourElement.setText("Brew: " + pourValue.toString() + "s");
-
-        // brew data and color :)
-        _stateMinDuration = DataManager.getBrewMinDuration();
-        _stateMaxDuration = DataManager.getBrewMaxDuration();
-
-        // setting color
-        if (_stateMinDuration > brewValue || brewValue > _stateMaxDuration) {
-            _resultsBrewElement.setColor(Graphics.COLOR_PINK);
-        } else {
-            _resultsBrewElement.setColor(Graphics.COLOR_GREEN);
-        }
-        _resultsBrewElement.setText("Extraction: " + brewValue.toString()+ "s");
-
-        WatchUi.requestUpdate();
+    private function formatTime(seconds as Number) as String {
+        return (seconds / 60) + ":" + (seconds % 60).format("%02d");
     }
 }
