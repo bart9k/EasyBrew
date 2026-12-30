@@ -1,5 +1,5 @@
 <strings>
-    <string id="AppName">EasyBrew</string>
+    <string id="AppName" scope="glance">EasyBrew</string>
 
     <!-- Phases -->
     <string id="Ready">Ready</string>

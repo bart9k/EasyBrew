@@ -18,6 +18,7 @@
   * own time ranges, the total is their sum, with reset to default
   * rows closer to each other than in the system menu, lines between groups
   * delay start: countdown before the measurement, switch the machine on at 0
+* The app is also in the glances (DOWN on the watch face), with the current dose and yield. Watches with Connect IQ 4 or newer.
 * New default range for extraction 20-25 s, total 25-35 s
 * New icon in better resolution
 * Redesign

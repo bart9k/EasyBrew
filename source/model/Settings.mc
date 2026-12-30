@@ -4,6 +4,7 @@ import Toybox.Lang;
 // Everything the user can set. Values are kept in the application storage,
 // so they survive closing the app. Times are seconds, weights are grams, dose and
 // grind are in tenths (185 = 18.5).
+(:glance)
 module Settings {
     const DEFAULT_FIRST_DROPS_MIN = 5;
     const DEFAULT_FIRST_DROPS_MAX = 10;
